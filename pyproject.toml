@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "trchunk"
+version = "0.1.0"
+description = "Turkce RAG icin metin parcalama yontemleri"
+requires-python = ">=3.11"
+dependencies = [
+    "numpy",
+    "pandas",
+    "scipy",
+    "pyyaml",
+    "tqdm",
+    "pymupdf",
+    "python-docx",
+    "sentence-transformers",
+    "faiss-cpu",
+]
+
+[tool.setuptools.packages.find]
+where = ["src"]
