@@ -1,5 +1,5 @@
 # Bu dosya data/raw klasöründeki PDF ve Word (docx) belgelerini düz metne çevirir.
-# Çıkan metinler data/processed klasörüne, her belge için ayrı bir .txt olarak kaydedilir.
+# Metinler temizlendikten sonra data/processed klasörüne, her belge için ayrı bir .txt olarak kaydedilir.
 # Kullanmak için: python scripts/extract_texts.py
 
 import sys
@@ -9,8 +9,10 @@ import docx
 import pymupdf
 from docx.table import Table
 
+from trchunk.data.clean import clean_pages, clean_text
 
-def pdf_to_text(path):
+
+def pdf_to_pages(path):
     pages = []
     with pymupdf.open(path) as pdf:
         for page in pdf:
@@ -22,7 +24,8 @@ def pdf_to_text(path):
                 if block[6] == 0 and text:
                     paragraphs.append(text)
             pages.append("\n\n".join(paragraphs))
-    return "\n\n".join(p for p in pages if p)
+    # Üst/alt bilgileri sayfa sayfa sileceğimiz için sayfaları ayrı döndürüyoruz.
+    return pages
 
 
 def table_to_text(table):
@@ -71,9 +74,9 @@ def main():
 
         try:
             if file.suffix.lower() == ".pdf":
-                text = pdf_to_text(file)
+                text = clean_pages(pdf_to_pages(file))
             else:
-                text = docx_to_text(file)
+                text = clean_text(docx_to_text(file))
         except Exception as e:
             print(f"HATA   {file.name}: {e}")
             continue
