@@ -1,0 +1,194 @@
+"""Yapı tanıma ve özgün kaynak konumları için sentetik örnekler."""
+
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+from trchunk.core import Document
+from trchunk.text.structure import parse_structure
+
+
+def parse(text):
+    return parse_structure(Document(doc_id="örnek", text=text))
+
+
+def assert_source_tree(text, root):
+    """Çocuklar kapsanmalı; kendi blokları kaynağı birebir yeniden kurmalı."""
+    assert root.start_char == 0
+    assert root.end_char == len(text)
+    blocks = list(root.iter_blocks())
+    assert "".join(text[n.start_char:n.content_end_char] for n in blocks) == text
+    cursor = 0
+    for block in blocks:
+        assert block.start_char == cursor
+        cursor = block.content_end_char
+    assert cursor == len(text)
+    for node in root.iter_nodes():
+        assert 0 <= node.start_char <= node.content_end_char <= node.end_char <= len(text)
+        previous = node.content_end_char
+        for child in node.children:
+            assert previous <= child.start_char < child.end_char <= node.end_char
+            previous = child.end_char
+
+
+def test_yonetmelik_agaci_ve_es_duzey_dugumlerin_kapanmasi():
+    text = (
+        "BİRİNCİ BÖLÜM\nAmaç ve Kapsam\n\n"
+        "MADDE 1- Amaç\n(1) Bu yönetmelik öğrencileri kapsar.\n"
+        "a) Başvuru yapılır.\nDevam satırı.\nb) Belge sunulur.\n"
+        "(2) Başvuru incelenir.\nMADDE 2 – Kapsam\n(1) Yeni hüküm.\n"
+        "İKİNCİ BÖLÜM\nMADDE 3- Son hüküm.\n"
+    )
+    root = parse(text)
+    first, second = root.children
+    assert first.kind == second.kind == "heading"
+    assert [n.kind for n in first.children] == ["paragraph", "article", "article"]
+    article = first.children[1]
+    assert [n.kind for n in article.children] == ["clause", "clause"]
+    assert [n.kind for n in article.children[0].children] == ["subclause", "subclause"]
+    assert "Devam satırı." in text[article.children[0].children[0].start_char:article.children[0].children[0].content_end_char]
+    assert article.end_char == text.index("MADDE 2")
+    assert first.end_char == text.index("İKİNCİ BÖLÜM")
+    assert second.children[0].kind == "article"
+    assert_source_tree(text, root)
+
+
+def test_teknik_raporda_numarali_baslik_duzeyleri():
+    text = (
+        "1. GİRİŞ\nGiriş paragrafı.\n\n"
+        "1.1 Yöntem\nBirinci satır.\nİkinci satır.\n\n"
+        "1.1.1\nAlt bölüm.\n1.2 Sonuç\nSonuç metni.\n2. BULGULAR\nSon."
+    )
+    root = parse(text)
+    intro, findings = root.children
+    assert intro.level == findings.level == 1
+    assert [n.level for n in intro.children if n.kind == "heading"] == [2, 2]
+    method = next(n for n in intro.children if n.kind == "heading")
+    assert method.children[-1].level == 3
+    assert_source_tree(text, root)
+
+
+@pytest.mark.parametrize("marker", ["MADDE 12-", "Madde 3:", "GEÇİCİ MADDE 1 –", "EK MADDE 2-", "MADDE 4/A-"])
+def test_madde_bicimleri(marker):
+    root = parse(marker + " Hüküm.\n(1) Ayrıntı.")
+    assert root.children[0].kind == "article"
+    assert root.children[0].children[0].kind == "clause"
+
+
+def test_numarali_liste_baslikla_karismiyor():
+    text = "MADDE 1- Koşullar\n(1) Şartlar:\na) Belgeler:\n1. Kimlik belgesi\n2) Diploma\nb) Süre.\n"
+    root = parse(text)
+    clause = root.children[0].children[0]
+    first, second = clause.children
+    assert first.kind == second.kind == "subclause"
+    assert [n.kind for n in first.children] == ["list_item", "list_item"]
+    assert_source_tree(text, root)
+
+
+@pytest.mark.parametrize("separator", [" | ", "\t"])
+def test_tablo_satirlari_tek_blokta_toplanir(separator):
+    text = "1. RAPOR\n" + separator.join(["Ders", "Kredi"]) + "\n" + separator.join(["Türkçe", "3"]) + "\n\nAçıklama."
+    root = parse(text)
+    table, paragraph = root.children[0].children
+    assert table.kind == "table"
+    assert paragraph.kind == "paragraph"
+    assert "Türkçe" in text[table.start_char:table.content_end_char]
+    assert_source_tree(text, root)
+
+
+def test_markdown_basliklari_ve_tablo_ayiricisi():
+    text = "# Üst Başlık\n## Alt Başlık\n| A | B |\n| --- | --- |\n| 1 | 2 |\n"
+    root = parse(text)
+    assert root.children[0].children[0].level == 2
+    assert root.children[0].children[0].children[0].kind == "table"
+    assert_source_tree(text, root)
+
+
+@pytest.mark.parametrize("text", [
+    "", " \n\t\n", "  \r\nİlk paragraf.\r\nDevam.\r\n\r\nİkinci paragraf.\r\n  ",
+    "İşçi ıİğş\n", "Paragraf.\n\n1.2 Alt başlık\nSon.",
+])
+def test_bos_duz_turkce_ve_windows_metinlerinde_ofsetler(text):
+    root = parse(text)
+    assert_source_tree(text, root)
+    assert root == parse(text)
+
+
+def test_basliksiz_metinde_paragraflar_kok_altinda():
+    text = "İlk satır.\nDevam satırı.\n\nİkinci paragraf."
+    root = parse(text)
+    assert [n.kind for n in root.children] == ["paragraph", "paragraph"]
+    assert all(not n.children for n in root.children)
+    assert_source_tree(text, root)
+
+
+def test_eksik_ust_duzey_isaretler_kayip_olusturmaz():
+    text = "(1) Maddesi olmayan fıkra.\na) Bent.\n\nAçıklama.\n2) Liste.\n(2) Sonraki fıkra."
+    root = parse(text)
+    assert [n.kind for n in root.children] == ["clause", "clause"]
+    assert_source_tree(text, root)
+
+
+def test_buyuk_harfli_govde_baslik_sayilmaz():
+    text = "BU BİR CÜMLEDİR.\n\n" + "UZUN METİN " * 15
+    assert [n.kind for n in parse(text).children] == ["paragraph", "paragraph"]
+
+
+def test_ragson1_baslik_ve_madde_isaretleri_korunur():
+    text = "== Genel Hükümler ==\n\n== MADDE 1 == Amaç.\n(1) Hüküm.\n\n=== Alt Başlık ===\nAçıklama."
+    root = parse(text)
+    heading = root.children[0]
+    assert heading.kind == "heading"
+    assert [n.kind for n in heading.children] == ["article", "heading"]
+    assert heading.children[0].children[0].kind == "clause"
+    assert heading.children[1].level == 2
+    assert_source_tree(text, root)
+
+
+@pytest.mark.parametrize("prefix", ["MADDE 1- ", "  MADDE 1 – ", "== MADDE 1 == – "])
+def test_maddeyle_ayni_satirdaki_ilk_fikra(prefix):
+    text = prefix + "(1) İlk hüküm.\nDevam satırı.\na) Bent.\n(2) İkinci hüküm."
+    root = parse(text)
+    article = root.children[0]
+    first, second = article.children
+    assert first.kind == second.kind == "clause"
+    assert first.start_char == len(prefix)
+    assert first.children[0].kind == "subclause"
+    assert_source_tree(text, root)
+
+
+def test_madde_govdesindeki_fikra_atfi_yeni_dugum_olmaz():
+    root = parse("MADDE 1- Bu hükümde (1) numaralı fıkraya atıf vardır.")
+    assert root.children[0].children == []
+
+
+def test_teknik_basliklarda_karma_harf_ve_ingilizce_aciklama():
+    text = "1. Giriş (Introduction)\nAçıklama.\n2. İlgili Çalışmalar (Related Works)\n1. Kimlik belgesi\n"
+    root = parse(text)
+    assert [n.kind for n in root.children] == ["heading", "heading"]
+    assert root.children[1].children[0].kind == "list_item"
+    assert_source_tree(text, root)
+
+
+def test_teknik_raporda_satira_sigmayan_baslik_birlikte_tutulur():
+    text = "2. TERMAL GÖRÜNTÜLEME VE DAİRESEL\nHOUGH DÖNÜŞÜMÜ\n(THERMAL IMAGING)\nAçıklama.\n3. SONUÇLAR\nSon."
+    root = parse(text)
+    first, second = root.children
+    assert first.level == second.level == 1
+    assert "HOUGH" in text[first.start_char:first.content_end_char]
+    assert first.children[0].kind == "paragraph"
+    assert_source_tree(text, root)
+
+
+def test_inceleme_komutu_windows_satir_sonlarini_degistirmez(tmp_path):
+    text = "BİRİNCİ BÖLÜM\r\nMADDE 1- (1) Türkçe hüküm.\r\n"
+    path = tmp_path / "örnek.txt"
+    path.write_bytes(text.encode("utf-8"))
+    script = Path(__file__).resolve().parents[1] / "scripts" / "inspect_structure.py"
+    result = subprocess.run([sys.executable, str(script), str(path)], capture_output=True, check=True)
+    tree = json.loads(result.stdout.decode("utf-8"))
+    assert tree["end_char"] == len(text)
+    assert tree["children"][0]["children"][0]["children"][0]["start_char"] == text.index("(1)")
