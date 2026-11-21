@@ -56,6 +56,7 @@ _CLAUSE = re.compile(r"^\(\d+\)(?=\s|$)")
 _SUBCLAUSE = re.compile(r"^[a-zçğıöşü]\)(?=\s|$)", re.I)
 _LIST_ITEM = re.compile(r"^(?:\d+[.)]|[-•*])\s+")
 _NUMBERED = re.compile(r"^(\d+(?:\.\d+)*)(?:\.)?(?:\s+(.+))?$")
+_COMPACT_NUMBERED = re.compile(r"^(\d+(?:\.\d+)+)\.([A-ZÇĞİÖŞÜa-zçğıöşü].*)$")
 _SECTION = re.compile(
     r"^(?:[A-ZÇĞİÖŞÜ]+\s+){1,3}(?:BÖLÜM|KISIM|KİTAP)$|^EK(?:\s*[-–:]?\s*\d+)?$", re.I
 )
@@ -122,7 +123,7 @@ def _classify(line: str) -> tuple[BlockKind, int]:
         return "heading", len(heading[1])
     if _SECTION.fullmatch(stripped):
         return "heading", 1
-    numbered = _NUMBERED.fullmatch(stripped)
+    numbered = _NUMBERED.fullmatch(stripped) or _COMPACT_NUMBERED.fullmatch(stripped)
     if numbered:
         number, title = numbered.groups()
         if "." in number or (title and _is_report_title(title)):
@@ -154,7 +155,7 @@ def _source_lines(text: str) -> Iterator[str]:
 def _heading_continuation(line: str) -> bool:
     """PDF'te satıra sığmayan başlığın numarasız devamını tanır."""
     stripped = line.strip()
-    return not any(pattern.match(stripped) for pattern in (_MARKDOWN, _LEGACY_HEADING, _NUMBERED, _SECTION))
+    return not any(pattern.match(stripped) for pattern in (_MARKDOWN, _LEGACY_HEADING, _NUMBERED, _COMPACT_NUMBERED, _SECTION))
 
 
 def _blocks(text: str) -> list[StructureNode]:
@@ -192,7 +193,7 @@ def _blocks(text: str) -> list[StructureNode]:
     return nodes
 
 
-def parse_structure(doc: Document) -> StructureNode:
+def parse_structure(doc: Document, *, repeated_headers: tuple[str, ...] = ()) -> StructureNode:
     """Belge → başlık → madde → fıkra → bent ağacı oluşturur.
 
     Numaralı listeler en yakın bent/fıkra/madde/başlığın altına girer.
@@ -200,13 +201,22 @@ def parse_structure(doc: Document) -> StructureNode:
     Sonraki eş düzey düğüm önceki alt ağacı kapatır. Düz paragraflar mevcut
     yapısal bağlama bağlanır; biçimi olmayan belgede kökün altında kalır.
     Kaynak metne normalizasyon uygulanmaz: konumlar verilen ``doc.text`` içindir.
+    ``repeated_headers`` PDF'te üstbilgi olduğu doğrulanmış başlık adlarıdır.
+    İlk görünüm başlık kalır; tekrarları metin silinmeden paragraf sayılır.
+    Bu seçenek sayfa başlığının bölüm hiyerarşisini kesmesini önler.
     """
     root = StructureNode("document", 0, len(doc.text), 0, doc.doc_id)
     headings: list[StructureNode] = []
     article = clause = subclause = None
+    header_names = set(repeated_headers)
+    seen_headers: set[str] = set()
     # Sonda kapatılan düğümlerin end_char değerleri tek geçişte belirlenir.
     open_nodes = [root]
     for node in _blocks(doc.text):
+        if node.kind == "heading" and node.label in header_names:
+            if node.label in seen_headers:
+                node.kind, node.level = "paragraph", 0
+            seen_headers.add(node.label)
         if article is None and node.kind in ("clause", "subclause"):
             node.kind = "list_item"
         if node.kind == "heading":

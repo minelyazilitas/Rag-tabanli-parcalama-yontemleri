@@ -229,3 +229,33 @@ def test_teknik_metin_yontem_ve_sonuc_basliklari():
     assert len(root.children) == 3
     assert all(n.kind == "heading" for n in root.children)
     assert_source_tree(text, root)
+
+
+def test_resmi_raporda_bosluksuz_numarali_basliklar():
+    text = "1. GİRİŞ\nGiriş metni.\n1.1.Amaç\nAmaç metni.\n1.2.Önem\nÖnem metni.\n1.2.1.Kapsam\nAlt metin."
+    root = parse(text)
+    heading = root.children[0]
+    children = [n for n in heading.children if n.kind == "heading"]
+    assert [n.level for n in children] == [2, 2]
+    assert children[1].children[-1].level == 3
+    assert_source_tree(text, root)
+
+
+def test_kompakt_baslik_kurali_doi_ile_karismaz():
+    text = "10.17341/gazimmfd.507225\n\nAçıklama."
+    assert parse(text).children[0].kind == "paragraph"
+
+
+def test_dogrulanmis_pdf_ustbilgisi_alt_basligi_bolmez():
+    text = (
+        "TEKNİK RAPOR\n\n1. GİRİŞ\n\n1.1 Yöntem\nİlk sayfa.\n\n"
+        "TEKNİK RAPOR\n\n1.1.1 Alt yöntem\nİkinci sayfa."
+    )
+    root = parse_structure(Document("rapor", text), repeated_headers=("TEKNİK RAPOR",))
+    intro = root.children[1]
+    method = intro.children[0]
+    assert method.children[-1].kind == "heading"
+    assert method.children[-1].level == 3
+    headers = [n for n in root.iter_blocks() if n.label == "TEKNİK RAPOR"]
+    assert [n.kind for n in headers] == ["heading", "paragraph"]
+    assert_source_tree(text, root)

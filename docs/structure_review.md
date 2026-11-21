@@ -1,13 +1,13 @@
 # #74 — Gerçek belge yapı incelemesi
 
-Tarih: 21 Kasım 2026. Bu kayıt, kaynak satırları ve üretilen ağacın ajan tarafından incelenmesini belgeler; bir ekip üyesinin onayı veya hakem değerlendirmesi değildir.
+Tarih: 21 Kasım 2026. Kaynak metinler, raporların PDF sayfaları ve temsilî yapı ağaçları ajan tarafından karşılaştırıldı. Bu belge #74 kabul kontrollerinin kaydıdır.
 
 ## Kullanılan veri ve yöntem
 
 - Kullanıcının yeniden kullanımını istediği ragson1 projesindeki `data/raw/excel-pilot/processed/documents.jsonl` kullanıldı. Metin alanları aynen okundu; tekrar temizlenmedi veya yeniden normalize edilmedi.
-- Üç yönetmelik: MTSK, DOGUS-LIS ve YOK-LISANSUSTU. Altı teknik/uygulamalı araştırma metni: GAZIMMFD-MAYIN, GMBD-DRONE, IJMSIT-IOT, DEUMFD-DVM, ITBAD-YSABEYIN ve SDUSBED-YZSAGLIK. Bunlar araştırma makalesidir; yayın türleri teknik rapor olarak değiştirilmedi. Kullanıcının isteğiyle minimum iki örnek yerine pilotta hazır bulunan altı teknik metin incelendi; issue’daki yayın türü şartının nihai kabulü ekip incelemesindedir.
-- Her belgenin bölüm geçişleri ve temsilî alt ağaçları özgün metindeki başlık/madde/fıkra işaretleriyle karşılaştırıldı. Bütün karakter aralıkları, kardeş sırası, kapsama, kayıpsız yeniden kurma ve deterministik çıktı ayrıca otomatik doğrulandı.
-- Bu inceleme PDF sayfa yerleşiminin, OCR çıktısının veya kaynak çıkarma doğruluğunun tam denetimi değildir. Aşağıdaki hash’ler parse_structure fonksiyonuna verilen UTF-8 metne aittir. Ham metinler repoya eklenmedi.
+- Üç yönetmelik: MTSK, DOGUS-LIS ve YOK-LISANSUSTU. Altı teknik/uygulamalı araştırma metni: GAZIMMFD-MAYIN, GMBD-DRONE, IJMSIT-IOT, DEUMFD-DVM, ITBAD-YSABEYIN ve SDUSBED-YZSAGLIK. Bu altı metin ek araştırma makalesi kontrolleridir. Kabul koşulundaki iki teknik rapor için ayrıca TUCBS-BLOKZINCIR ve BKM-MAHREMIYET eklendi; makaleler rapor sayılmadı.
+- Toplam 11 belgenin bölüm geçişleri ve temsilî alt ağaçları özgün metindeki başlık/madde/fıkra işaretleriyle karşılaştırıldı. Bütün karakter aralıkları, kardeş sırası, kapsama, kayıpsız yeniden kurma ve deterministik çıktı ayrıca otomatik doğrulandı.
+- İki ek rapor resmî yayıncı PDF’lerinden scripts/extract_texts.py içindeki pdf_to_pages + clean_pages akışıyla işlendi. Kapak ve seçilen bölüm sayfaları görüntülenerek başlık sırası ile metindeki aralıklar karşılaştırıldı. OCR yapılmadı. Kaynak PDF ve ayrıştırıcıya verilen UTF-8 metin hash’leri manifestte tutulur; ham PDF’ler ve tam metinler repoya yüklenmedi.
 
 ## Belge envanteri
 
@@ -22,10 +22,14 @@ Tarih: 21 Kasım 2026. Bu kayıt, kaynak satırları ve üretilen ağacın ajan 
 | DEUMFD-DVM | 17470 | 10 | 0 | 0 | 0 | 0 | 0 |
 | ITBAD-YSABEYIN | 35466 | 6 | 0 | 0 | 0 | 0 | 18 |
 | SDUSBED-YZSAGLIK | 39300 | 9 | 0 | 0 | 0 | 125 | 0 |
+| TUCBS-BLOKZINCIR | 233926 | 106 | 0 | 0 | 0 | 33 | 0 |
+| BKM-MAHREMIYET | 209958 | 142 | 0 | 0 | 0 | 14 | 0 |
 
 Sayılar tanınan düğüm sayısıdır; kaynakta benzersiz madde sayısı veya tanıma doğruluğu yüzdesi değildir. HTML’den gelen boş satırlarla ayrılmış tablo satırları ayrı tablo blokları olabilir.
 
 ## Kaynak kimlikleri
+
+Tam kaynak listesi ve kontrol yolları: [manifest](../tests/fixtures/structure_review/manifest.json).
 
 - **MTSK** — [Özel Motorlu Taşıt Sürücüleri Kursu Yönetmeliği](https://ookgm.meb.gov.tr/meb_iys_dosyalar/2025_01/13144439_mtsk.pdf)
   - Metin SHA-256: `a7ce7b6c66176d7a5186eb3e08694f233f6af155fe9d487daacf2bb17a7ccad3`.
@@ -45,6 +49,12 @@ Sayılar tanınan düğüm sayısıdır; kaynakta benzersiz madde sayısı veya 
   - Metin SHA-256: `29ada34737e2551f14af5a7656d7a67b6326debd9905bfd7a4dd13649a26efc3`.
 - **SDUSBED-YZSAGLIK** — [Yılmaz Y., Uzelli Yılmaz D., Yıldırım D., Akın E., Özer Kaya D. Yapay Zeka ve Sağlıkta Yapay Zekanın Kullanımına Yönelik Sağlık Bilimleri Fakültesi Öğrencilerinin Görüşleri. SDÜ Sağlık Bilimleri Dergisi 2021;12(3):297-308](https://doi.org/10.22312/sdusbed.950372)
   - Metin SHA-256: `f94ae6c3399b1eff6c7fd62ba52f227200ac3b99499d6d967f8d793f91b623af`.
+- **TUCBS-BLOKZINCIR** — [Blok Zincir ve Metaverse Teknolojisi Çalışma Heyeti Sonuç Raporu](https://tucbs.gov.tr/wp-content/uploads/2025/01/Blok-Zincir-Ve-Metaverse-Teknolojisi-CH.pdf)
+  - Metin SHA-256: `c856056d73a9f750b9905f1e01bd26cc696623cef47e528dd25bf9b54e2c8cbc`.
+  - PDF SHA-256: `2798eadc82ec048faffce4690eacddd503ce98bf87428e867cf7f2c63f9c7edc`. 119 PDF sayfası; PyMuPDF 2.1.
+- **BKM-MAHREMIYET** — [Blokzincirlerde Güvenlik ve Mahremiyet](https://bkm.com.tr/wp-content/uploads/2015/06/blokzincirlerde_guvenlik_ve_mahremiyet.pdf)
+  - Metin SHA-256: `3fc3daf28f011c5c444ed2310ea8162fb47bb9a4f9a46e760178f1abb56f42db`.
+  - PDF SHA-256: `ed2ed3e1d537c92b0204e2daaecf3d9fea9c7ef720c45a59f6e039695bd56ffd`. 88 PDF sayfası; PyMuPDF 2.1.
 
 ## Kaynakla karşılaştırılan alt ağaçlar
 
@@ -118,15 +128,50 @@ Sayılar tanınan düğüm sayısıdır; kaynakta benzersiz madde sayısı veya 
 - Anketin (1), (2) gibi seçeneklerinin yasal fıkra sanıldığı görüldü. Madde bağlamı olmayan metinde bunlar artık liste öğesi; 125 liste öğesi fıkra olarak raporlanmıyor.
 - PDF akışında araya giren İngilizce özet ayrı başlık olarak kalıyor; çok sütunlu sayfa düzeni bu metin tanıyıcısıyla yeniden kurulmaz.
 
+### TUCBS-BLOKZINCIR — teknik rapor
+
+- Yayıncı: Çevre, Şehircilik ve İklim Değişikliği Bakanlığı Coğrafi Bilgi Sistemleri Genel Müdürlüğü; çalışma heyeti sonuç raporu, Ağustos 2022. Kaynak kurum PDF’i ve kapak başlığı yayın türünü doğruluyor.
+- PDF s.11–12’deki ana bölüm ile üç alt başlığın sırası ve sonraki ana bölüme geçiş görüntüyle karşılaştırıldı; PDF s.14’te boşluksuz 2.1 başlığının ikinci ana bölüm altında kaldığı kontrol edildi.
+- 1.1.Amaç, 1.2.Önem ve 1.3.Sınırlılıklar biçimleri için kompakt numaralı başlık kuralı ve regresyon testi eklendi. Kaynak metin değiştirilmedi.
+
+### BKM-MAHREMIYET — teknik rapor
+
+- Yayıncılar: TÜBİTAK BİLGEM ve Bankalararası Kart Merkezi; teknik güvenlik/mahremiyet raporu, Nisan 2020. [TÜBİTAK yayın kaydı](https://blokzincir.bilgem.tubitak.gov.tr/yayinlar/) rapor olarak listeliyor; resmî PDF kapak ve içerik sayfaları ayrıca incelendi.
+- PDF s.18–19’da ikinci bölümün ikinci ve üçüncü düzey başlıkları kaynak sayfalarla karşılaştırıldı. 2.1 → 2.1.1 ve sonraki sayfadaki 2.1 → 2.1.2 yolları korunuyor.
+- PDF üstbilgilerinin tekrarları hiyerarşiyi kesiyordu. Manifestte üstbilgi olduğu doğrulanan adlar repeated_headers ile veriliyor; ilk görünüm başlık, sonraki görünümler paragraf oluyor. Metin silinmiyor ve kaynak konumları değişmiyor.
+
 ## Sonuç ve sınırlar
 
-- 9 belgenin tamamında (toplam 447.754 karakter) kaynak yeniden kurma, tüm düğümlerin karakter sınırları, çocukların ebeveyn içinde kalması, kardeş sırası ve tekrarlanabilirlik kontrolleri geçti.
-- `PYTHONPATH=src .venv/bin/python -m pytest -q`: 45 test geçti. `.venv/bin/ruff check .`: başarılı.
-- Değişiklik notları, sekmeli denklemler, vektör normu, ORCID/parametre satırları ve madde bağlamı dışındaki numaralı seçenekler bağımsız regresyon testleriyle korundu.
+- 11 belgenin tamamında (toplam 891.638 karakter) kaynak yeniden kurma, tüm düğümlerin karakter sınırları, çocukların ebeveyn içinde kalması, kardeş sırası ve tekrarlanabilirlik kontrolleri geçti.
+- `PYTHONPATH=src .venv/bin/python -m pytest -q`: 51 test geçti. `.venv/bin/ruff check .`: başarılı.
+- Değişiklik notları, sekmeli denklemler, vektör normu, ORCID/parametre satırları, madde bağlamı dışındaki numaralı seçenekler, kompakt başlıklar ve PDF üstbilgileri regresyon testleriyle korundu. İnceleme komutunun yanlış hash ve yanlış yol hatalarını reddetmesi de test edildi.
 - Bu kurallar sezgiseldir. PDF’ten metne aktarılmış gövde içi `(a)` işaretleri, dipnotlar ve tablo yerleşimi her belgede anlamsal olarak kusursuz ayrıştırılacağı anlamına gelmez. Özellikle son maddenin ardından gelen numaralı dipnotlar, metinde ayrı bir sınır yoksa aynı madde bağlamında kalabilir.
 - Pilotun hazır metnine tekrar `clean_text` uygulamak bazı madde/satır sınırlarını birleştirir; bu incelemede kullanılan hash’lerle aynı girdi değildir. Yeni ekip çıkarımıyla üretilen metin değişirse ağaç ve konumlar yeniden kontrol edilmelidir. #55’in temizleme kodu bu PR’da değiştirilmedi.
 - #74 PR’ı ekip incelemesi ve kabulü içindir; issue’yu kapatmak ve #75’e geçmek için PR’ın main’e alınması beklenir.
 
+## Kabul maddeleri
+
+| #74 koşulu | Doğrulama | Sonuç |
+|---|---|---|
+| Başlık, madde, fıkra, bent, numaralı liste, paragraf ve tablo blokları | Otomatik testler ve üç yönetmeliğin ağaçları; YOK-LISANSUSTU tablo satırları | Tamamlandı |
+| Başlık → madde → fıkra → bent ağacı | Üç yönetmelikte kaynakla karşılaştırılan yollar ve manifest kontrolü | Tamamlandı |
+| Her düğümde özgün metin konumu | 11 tam metinde sınır/kapsama/kardeş sırası ve kayıpsız yeniden kurma | Tamamlandı |
+| Teknik raporlarda çok seviyeli numaralı başlıklar | İki gerçek raporun sayfaları ve beklenen alt bölüm yolları | Tamamlandı |
+| Veri setinden 3 yönetmelik + 2 teknik raporda kaynak–ağaç incelemesi | Üç eski pilot yönetmeliği ve doğrulama korpusuna eklenen iki resmî teknik rapor; altı makale ayrıca korundu | Tamamlandı |
+| Kendi branch’inden main’e PR ve Closes #74 | PR #110; branch codex/yigit-74-yapi-tanima | Hazır; ekip birleştirmesi bekleniyor |
+
+Bu 11 belgeli korpus #74’ün yapı doğrulama veri setidir; deneylerde kullanılacak ana belge/soru veri setinin (#59) tamamlandığı anlamına gelmez. Teknik raporlar soru/kanıt üretmek veya C6 ayarı seçmek için kullanılmadı.
+
 ## Yeniden inceleme
 
 Aynı hash’e sahip belgeyi metin dosyası olarak dışa aktararak `python scripts/inspect_structure.py belge.txt` çalıştırın. JSON’daki `start_char:content_end_char` kendi bloğunu, `start_char:end_char` alt ağacı gösterir. CRLF dahil satır sonlarını dönüştürmeyin. Sadece yaprakları birleştirmek yerine `root.iter_blocks()` kullanın.
+
+### Tüm korpusu yeniden doğrulama
+
+Manifestteki doc_id.txt dosyalarını data/raw/structure-review altında hazırlayın. İlk dokuz metin ragson1 pilotunun text alanından aynen gelir. Son iki rapor manifestteki resmî PDF bağlantılarından alınır ve mevcut pdf_to_pages + clean_pages fonksiyonlarıyla çıkarılır. Metinlere sonradan satır sonu veya normalizasyon dönüşümü uygulamayın; hash uyuşmazlığı komut tarafından reddedilir. Hash’i farklı bir kaynak sürümü kullanılacaksa manifest ve kaynak–ağaç incelemesi birlikte yenilenmelidir.
+
+```sh
+PYTHONPATH=src python scripts/check_structure_review.py tests/fixtures/structure_review/manifest.json data/raw/structure-review --output results/structure_review/verified.json
+```
+
+Komut ağ erişimi kullanmaz; tüm 11 metni okur, hash ve kaynak konumlarını doğrular, manifestteki ağaç yollarını sınar. Ham belgeler lisans/izin durumu ayrıca değerlendirilmeden Git’e eklenmemelidir.

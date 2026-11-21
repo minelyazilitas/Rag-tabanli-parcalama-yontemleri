@@ -74,8 +74,18 @@ Kurulumdan sonra bir belgeyi elle kontrol etmek için:
 python scripts/inspect_structure.py data/processed/belge.txt
 ```
 
-#74 için ragson1 pilotundaki 3 yönetmelik ve 6 teknik/uygulamalı araştırma metni incelendi;
-kullanılan girdiler, kaynak hash'leri, bulgular ve yayın türü sınırı
-[inceleme kaydında](docs/structure_review.md) belgelenmiştir. Nihai kabul ekip
-incelemesindedir. Yeni veri setinin kaynak metni değişirse konumlar ve ağaç yeniden
-kontrol edilmelidir; sentetik testler gerçek belge incelemesinin yerine geçmez.
+#74 için ragson1 pilotundaki 3 yönetmelik ve 6 araştırma makalesine ek olarak
+2 resmî teknik rapor incelendi. Kabul maddeleri, kaynak hash'leri ve gerçek belge
+kontrolleri [inceleme kaydında](docs/structure_review.md) bulunur. Tüm 11 metni
+manifestle yeniden doğrulamak için:
+
+```sh
+python scripts/check_structure_review.py tests/fixtures/structure_review/manifest.json data/raw/structure-review --output results/structure_review/verified.json
+```
+
+Bu komut kaynakları indirmez; manifestteki hash'lerle eşleşen yerel metinleri kullanır.
+PDF'te üstbilgi olduğu doğrulanmış başlıklar için `parse_structure(doc,
+repeated_headers=("RAPOR BAŞLIĞI",))` veya inceleme komutunda
+`--repeated-header "RAPOR BAŞLIĞI"` kullanılabilir. İlk başlık korunur,
+tekrarları metin silinmeden paragraf sayılır. Yeni kaynak sürümleri için inceleme
+tekrarlanmalıdır.
