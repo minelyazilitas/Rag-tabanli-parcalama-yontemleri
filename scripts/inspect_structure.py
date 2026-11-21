@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import sys
 from dataclasses import asdict
 from pathlib import Path
 
@@ -17,6 +18,8 @@ def main():
     with args.text_file.open(encoding="utf-8", newline="") as handle:
         text = handle.read()
     root = parse_structure(Document(doc_id=args.text_file.stem, text=text))
+    # Windows'ta yönlendirilmiş stdout yerel ANSI kodlamasıyla açılabilir.
+    sys.stdout.reconfigure(encoding="utf-8")
     print(json.dumps(asdict(root), ensure_ascii=False, indent=2))
 
 
