@@ -89,3 +89,54 @@ repeated_headers=("RAPOR BAŞLIĞI",))` veya inceleme komutunda
 `--repeated-header "RAPOR BAŞLIĞI"` kullanılabilir. İlk başlık korunur,
 tekrarları metin silinmeden paragraf sayılır. Yeni kaynak sürümleri için inceleme
 tekrarlanmalıdır.
+
+## C5 yapısal parçalayıcı (#75)
+
+`get_chunker("C5", count_tokens=ortak_sayac)` #74 ağacını kullanır. Boyuta sığan
+bir maddenin bütün fıkraları birlikte kalır; uzun maddeler önce alt birimlerinden,
+sonra paragraf/cümle sınırlarından bölünür. Tek cümle veya kelime de bütçeyi aşıyorsa
+kelime ve en son kaynak karakter sınırlarına inilir; metin sessizce kırpılmaz.
+Başlığı olmayan düz metinler aynı paragraf/cümle/kelime sırasıyla paketlenir.
+
+```python
+from trchunk.chunking import get_chunker
+from trchunk.chunking.structure import get_embedding_text
+
+# count_tokens, ortak embedding tokenizer'ıyla çalışan fonksiyondur.
+chunker = get_chunker(
+    "C5", count_tokens=count_tokens, chunk_size=512, overlap=0.1,
+    include_heading_in_embedding=True,
+)
+chunks = chunker.chunk(doc)
+embedding_inputs = [get_embedding_text(chunk) for chunk in chunks]
+```
+
+`count_tokens` dışarıdan verilir; C5 model yüklemez veya kelime sayısına düşmez.
+Selim'in #53 ortak sayaç fonksiyonu hazır olduğunda doğrudan bu parametreye
+bağlanabilir. Aynı anda tokenizer'ı ayrı ayrı yüklemeyin. #62'nin kaynak konumları
+döndüren cümle bölücüsü `sentence_splitter=split_sentences` ile verilebilir;
+verilmezse eski projenin sezgisel cümle sınırları kullanılır.
+
+Her chunk'ın `heading_path` ve `heading_spans` metadata'sı vardır.
+`include_heading_in_embedding=False` varsayılandır ve embedding girdisi kaynak
+metnidir. Açıldığında kaynakta zaten yer almayan başlık bağlamı yalnız
+`metadata["embedding_text"]` içine eklenir. Retrieval/embedding tarafı bu seçeneği
+kullanmak için `get_embedding_text(chunk)` okumalıdır; `chunk.text` her zaman
+`doc.text[start_char:end_char]` ile aynıdır. Hem kaynak hem embedding girdisi
+`chunk_size` token sınırına tabidir; başlık eklemek gövde için kalan bütçeyi azaltır.
+Başlık bağlamının kendisi bütçeye sığmıyorsa açık hata verilir.
+
+Overlap, aynı başlık içinde tam yapısal birimlerle uygulanır. İstenen oran,
+maddenin bölünmesini veya token sınırının aşılmasını gerektiriyorsa azaltılır ya
+da atlanır; yeni başlık sınırını geçmez. `article_spans` içindeki `is_complete`
+alanı, madde aralığının ilgili chunk içinde tam bulunup bulunmadığını gösterir.
+
+[C5 kabul kaydı](docs/c5_review.md), gerçek BGE-M3 tokenizer'ıyla 11 belge ve
+66 koşuldaki kontrolleri içerir. Yerel tokenizer ve kaynak dosyalarıyla tekrar:
+
+```sh
+python scripts/check_c5_review.py tests/fixtures/structure_review/manifest.json data/raw/structure-review --tokenizer BAAI/bge-m3 --chunk-size 512 --overlap 0.1 --output results/c5_review/512_overlap10.json
+```
+
+Kontrol komutu tokenizer'ı yalnız yerel önbellekten okur; model indirmez,
+embedding/LLM veya retrieval deneyi çalıştırmaz.
