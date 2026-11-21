@@ -128,7 +128,7 @@ def test_basliksiz_metinde_paragraflar_kok_altinda():
 def test_eksik_ust_duzey_isaretler_kayip_olusturmaz():
     text = "(1) Maddesi olmayan fıkra.\na) Bent.\n\nAçıklama.\n2) Liste.\n(2) Sonraki fıkra."
     root = parse(text)
-    assert [n.kind for n in root.children] == ["clause", "clause"]
+    assert all(n.kind not in ("clause", "subclause") for n in root.iter_blocks())
     assert_source_tree(text, root)
 
 
@@ -203,4 +203,29 @@ def test_pdf_denklemi_sekme_icerse_de_tablo_sayilmaz():
     text = "3. YÖNTEM\nHassasiyet = doğru\tpozitif / toplam\n(doğru\tpozitif + yanlış\tpozitif)\n"
     root = parse(text)
     assert not any(n.kind == "table" for n in root.iter_blocks())
+    assert_source_tree(text, root)
+
+
+def test_matematik_normu_pipe_ayiricili_tablo_sayilmaz():
+    text = "Vektör normu ||w|| değeri ile hesaplanır.\n"
+    assert parse(text).children[0].kind == "paragraph"
+
+
+def test_orcid_ve_sayisal_parametreler_baslik_sayilmaz():
+    text = "(ORCID: 0000-0002-1234-5678)\n\nC:104 C:103 C:102 C:101\n"
+    assert all(n.kind == "paragraph" for n in parse(text).iter_blocks())
+
+
+def test_teknik_metnin_numarali_secimleri_yasal_fikra_degildir():
+    text = "3. BULGULAR\n(1) Katılmıyorum\n(2) Katılıyorum\na) Diğer seçenek\n"
+    root = parse(text)
+    assert [n.kind for n in root.children[0].children] == ["list_item"] * 3
+    assert_source_tree(text, root)
+
+
+def test_teknik_metin_yontem_ve_sonuc_basliklari():
+    text = "Öz\nÖzet metni.\n2. Materyal ve Metot\nYöntem metni.\n4. Tartışma ve Sonuç\nSonuç metni."
+    root = parse(text)
+    assert len(root.children) == 3
+    assert all(n.kind == "heading" for n in root.children)
     assert_source_tree(text, root)

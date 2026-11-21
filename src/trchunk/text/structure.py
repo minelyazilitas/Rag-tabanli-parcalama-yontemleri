@@ -67,7 +67,8 @@ _INLINE_CLAUSE = re.compile(
     r"[ \t–—.:-]*(?:\((?:Değişik|Ek|Mülga)[^()\r\n]*\)\d*[ \t–—.:-]*)*(\(\d+\))(?=\s|$)", re.I
 )
 _REPORT_TITLES = {
-    "giriş", "özet", "abstract", "materyal ve yöntem", "yöntem", "bulgular",
+    "giriş", "öz", "özet", "abstract", "materyal ve yöntem", "yöntem", "bulgular",
+    "materyal ve metot", "materyal ve metotlar", "gereç ve yöntem", "tartışma ve sonuç",
     "sonuç", "sonuçlar", "sonuçlar ve tartışma", "sonuçlar ve tartışmalar",
     "tartışma", "ilgili çalışmalar", "kaynaklar", "kaynakça", "ekler",
 }
@@ -75,7 +76,12 @@ _REPORT_TITLES = {
 
 def _is_upper_title(text: str) -> bool:
     letters = [char for char in text if char.isalpha()]
-    return len(letters) >= 3 and all(char.isupper() for char in letters) and not text.endswith((".", ":", ";", "!", "?"))
+    # ORCID numarası veya C:104 C:103 gibi sayısal tablo satırları başlık değildir.
+    return (
+        len(letters) >= 3 and all(char.isupper() for char in letters)
+        and sum(char.isdigit() for char in text) <= len(letters)
+        and not text.endswith((".", ":", ";", "!", "?"))
+    )
 
 
 def _is_report_title(text: str) -> bool:
@@ -87,7 +93,7 @@ def _is_report_title(text: str) -> bool:
 
 def _is_table_row(line: str) -> bool:
     # DOCX çıkarıcısının "hücre | hücre" çıktısı ve TSV/Markdown tabloları.
-    if len([cell for cell in line.split("|") if cell.strip()]) >= 2:
+    if len([cell for cell in re.split(r"(?<!\|)\|(?!\|)", line) if cell.strip()]) >= 2:
         return True
     # PDF denklemlerinde de sekmeler var; denklem/ payda satırlarını TSV sanma.
     if line.lstrip().startswith("(") or re.search(r"[=+∑∫√∗]", line):
@@ -124,7 +130,7 @@ def _classify(line: str) -> tuple[BlockKind, int]:
     if _LIST_ITEM.match(stripped):
         return "list_item", 0
     # Uzun büyük harfli gövde paragraflarını başlık saymamak için üst sınır.
-    if len(stripped) <= 100 and _is_upper_title(stripped):
+    if len(stripped) <= 100 and _is_report_title(stripped):
         return "heading", 1
     return "paragraph", 0
 
@@ -190,6 +196,7 @@ def parse_structure(doc: Document) -> StructureNode:
     """Belge → başlık → madde → fıkra → bent ağacı oluşturur.
 
     Numaralı listeler en yakın bent/fıkra/madde/başlığın altına girer.
+    Madde bağlamı yoksa (1) ve a) biçimleri fıkra/bent yerine liste sayılır.
     Sonraki eş düzey düğüm önceki alt ağacı kapatır. Düz paragraflar mevcut
     yapısal bağlama bağlanır; biçimi olmayan belgede kökün altında kalır.
     Kaynak metne normalizasyon uygulanmaz: konumlar verilen ``doc.text`` içindir.
@@ -200,6 +207,8 @@ def parse_structure(doc: Document) -> StructureNode:
     # Sonda kapatılan düğümlerin end_char değerleri tek geçişte belirlenir.
     open_nodes = [root]
     for node in _blocks(doc.text):
+        if article is None and node.kind in ("clause", "subclause"):
+            node.kind = "list_item"
         if node.kind == "heading":
             while headings and headings[-1].level >= node.level:
                 headings.pop()

@@ -5,7 +5,7 @@ Tarih: 21 Kasım 2026. Bu kayıt, kaynak satırları ve üretilen ağacın ajan 
 ## Kullanılan veri ve yöntem
 
 - Kullanıcının yeniden kullanımını istediği ragson1 projesindeki `data/raw/excel-pilot/processed/documents.jsonl` kullanıldı. Metin alanları aynen okundu; tekrar temizlenmedi veya yeniden normalize edilmedi.
-- Üç yönetmelik: MTSK, DOGUS-LIS ve YOK-LISANSUSTU. Teknik içerik örnekleri: GAZIMMFD-MAYIN ve GMBD-DRONE. Son ikisi mühendislik araştırma makalesidir; yayın türleri teknik rapor olarak değiştirilmedi. Issue’daki iki teknik rapor örneği için mevcut pilotun bu iki teknik metni incelendi; yayın türü şartının nihai kabulü ekip incelemesindedir.
+- Üç yönetmelik: MTSK, DOGUS-LIS ve YOK-LISANSUSTU. Altı teknik/uygulamalı araştırma metni: GAZIMMFD-MAYIN, GMBD-DRONE, IJMSIT-IOT, DEUMFD-DVM, ITBAD-YSABEYIN ve SDUSBED-YZSAGLIK. Bunlar araştırma makalesidir; yayın türleri teknik rapor olarak değiştirilmedi. Kullanıcının isteğiyle minimum iki örnek yerine pilotta hazır bulunan altı teknik metin incelendi; issue’daki yayın türü şartının nihai kabulü ekip incelemesindedir.
 - Her belgenin bölüm geçişleri ve temsilî alt ağaçları özgün metindeki başlık/madde/fıkra işaretleriyle karşılaştırıldı. Bütün karakter aralıkları, kardeş sırası, kapsama, kayıpsız yeniden kurma ve deterministik çıktı ayrıca otomatik doğrulandı.
 - Bu inceleme PDF sayfa yerleşiminin, OCR çıktısının veya kaynak çıkarma doğruluğunun tam denetimi değildir. Aşağıdaki hash’ler parse_structure fonksiyonuna verilen UTF-8 metne aittir. Ham metinler repoya eklenmedi.
 
@@ -16,8 +16,12 @@ Tarih: 21 Kasım 2026. Bu kayıt, kaynak satırları ve üretilen ağacın ajan 
 | MTSK | 149341 | 13 | 70 | 204 | 203 | 58 | 0 |
 | DOGUS-LIS | 45645 | 6 | 46 | 143 | 35 | 2 | 0 |
 | YOK-LISANSUSTU | 56205 | 6 | 40 | 141 | 21 | 3 | 12 |
-| GAZIMMFD-MAYIN | 34964 | 20 | 0 | 0 | 10 | 16 | 0 |
-| GMBD-DRONE | 41728 | 8 | 0 | 0 | 0 | 27 | 0 |
+| GAZIMMFD-MAYIN | 34964 | 20 | 0 | 0 | 0 | 26 | 0 |
+| GMBD-DRONE | 41728 | 10 | 0 | 0 | 0 | 27 | 0 |
+| IJMSIT-IOT | 27635 | 5 | 0 | 0 | 0 | 5 | 0 |
+| DEUMFD-DVM | 17470 | 10 | 0 | 0 | 0 | 0 | 0 |
+| ITBAD-YSABEYIN | 35466 | 6 | 0 | 0 | 0 | 0 | 18 |
+| SDUSBED-YZSAGLIK | 39300 | 9 | 0 | 0 | 0 | 125 | 0 |
 
 Sayılar tanınan düğüm sayısıdır; kaynakta benzersiz madde sayısı veya tanıma doğruluğu yüzdesi değildir. HTML’den gelen boş satırlarla ayrılmış tablo satırları ayrı tablo blokları olabilir.
 
@@ -33,6 +37,14 @@ Sayılar tanınan düğüm sayısıdır; kaynakta benzersiz madde sayısı veya 
   - Metin SHA-256: `87800888ed35e3bf1a540e8bfc546271909e7d66fb862ec0d9d54272b6b47578`.
 - **GMBD-DRONE** — [Tan F.G. Derin Öğrenme ve Öğrenme Aktarımı Algoritmalarının Drone Algılama Performansı Üzerine Etkisi. Gazi Mühendislik Bilimleri Dergisi 2023;9(4):1-13](https://doi.org/10.30855/gmbd.0705S01)
   - Metin SHA-256: `0e52c7b6422e286eb541fbd26a8ec5a7fee65753183fbb355f4675bf228ec14d`.
+- **IJMSIT-IOT** — [Ergün A. E., Can Ö. Nesnelerin İnterneti Cihazlarına Karşı Yapılan Makine Öğrenmesi Saldırıları. International Journal of Multidisciplinary Studies and Innovative Technologies 2022;6(1):23-28](https://doi.org/10.36287/ijmsit.6.1.23)
+  - Metin SHA-256: `9ef2cc2b329a522f67cee60dad4a470050753beeaf80247c2529a8910b97871f`.
+- **DEUMFD-DVM** — [Güran A., Uysal M., Doğrusöz Ö. Destek Vektör Makineleri Parametre Optimizasyonunun Duygu Analizi Üzerindeki Etkisi. DEÜ Mühendislik Fakültesi Mühendislik Bilimleri Dergisi 2014;16(48):86-93](https://dergipark.org.tr/tr/download/article-file/588384)
+  - Metin SHA-256: `8e3faa2ca5c5ce3a4676ab252184016048e81af9a8e56b89b574878106881c8f`.
+- **ITBAD-YSABEYIN** — [Ersoy E., Karal Ö. Yapay Sinir Ağları ve İnsan Beyni. İnsan ve Toplum Bilimleri Araştırmaları Dergisi 2012;1(2):188-205](https://dergipark.org.tr/tr/download/article-file/92756)
+  - Metin SHA-256: `29ada34737e2551f14af5a7656d7a67b6326debd9905bfd7a4dd13649a26efc3`.
+- **SDUSBED-YZSAGLIK** — [Yılmaz Y., Uzelli Yılmaz D., Yıldırım D., Akın E., Özer Kaya D. Yapay Zeka ve Sağlıkta Yapay Zekanın Kullanımına Yönelik Sağlık Bilimleri Fakültesi Öğrencilerinin Görüşleri. SDÜ Sağlık Bilimleri Dergisi 2021;12(3):297-308](https://doi.org/10.22312/sdusbed.950372)
+  - Metin SHA-256: `f94ae6c3399b1eff6c7fd62ba52f227200ac3b99499d6d967f8d793f91b623af`.
 
 ## Kaynakla karşılaştırılan alt ağaçlar
 
@@ -72,11 +84,45 @@ Sayılar tanınan düğüm sayısıdır; kaynakta benzersiz madde sayısı veya 
 - Giriş ve İlgili Çalışmalar gibi karma harfli başlıklar, parantez içindeki İngilizce karşılıklarıyla tanınıyor. 3.1/3.2 başlıkları 3 numaralı başlığın çocukları.
 - Kaynakta sekme içeren beş matematik formülünün tablo sanıldığı görüldü. TSV sezgisi düzeltildi; formüller artık paragraf olarak kalıyor. Gerçek sekme/pipe tablolarının testleri geçiyor.
 
+### IJMSIT-IOT
+
+- `I. GİRİŞ`; alt ağaç aralığı `[4094, 6474)`.
+- `II. MATERYAL VE METOTLAR`; alt ağaç aralığı `[6474, 18939)`.
+- `III. BULGULAR`; alt ağaç aralığı `[18939, 21217)`.
+- Roma rakamlı I. GİRİŞ → II. MATERYAL VE METOTLAR → III. BULGULAR → IV. SONUÇ sırası kaynakla karşılaştırıldı; tümü aynı düzeyde kardeş.
+- Yazar ORCID numaralarının başlık sanıldığı görüldü ve düzeltildi. Güvenlik önlemlerindeki numaralı seçenekler liste olarak kaldı.
+
+### DEUMFD-DVM
+
+- `1. GİRİŞ`; alt ağaç aralığı `[1857, 4886)`.
+- `2. DESTEK VEKTÖR MAKİNELERİ`; alt ağaç aralığı `[4886, 9947)`.
+- `3. KULLANILAN VERİ SETLERİ VE SİSTEM ÖZELLİKLERİ`; alt ağaç aralığı `[9947, 11957)`.
+- 1. GİRİŞ, 2. DESTEK VEKTÖR MAKİNELERİ, 3. KULLANILAN VERİ SETLERİ VE SİSTEM ÖZELLİKLERİ ve 4. SONUÇLAR VE GELECEK ÇALIŞMALAR sınırları kontrol edildi.
+- Vektör normundaki ||w|| ifadesinin tablo, C:104 C:103 gibi parametre satırlarının başlık sanılması düzeltildi. PDF’ten hücre ayırıcıları korunmadan çıkan sayısal tabloların yerleşimi yeniden icat edilmedi.
+
+### ITBAD-YSABEYIN
+
+- `YAPAY SĠNĠR AĞLARI VE ĠNSAN BEYNĠ`; alt ağaç aralığı `[58, 116)`.
+- `Öz`; alt ağaç aralığı `[116, 2039)`.
+- `ARTIFICIAL NEURAL NETWORKS AND HUMAN BRAIN`; alt ağaç aralığı `[2039, 2083)`.
+- Öz, Abstract, Sonuç ve Kaynaklar bölümleri kaynak konumlarıyla kontrol edildi. Türkçe harflerin eski PDF’teki bozuk Ġ biçimi metni normalize etmeden korundu.
+- Kaynakta tekrarlanan dergi alt bilgileri | ile ayrılmıştır; bunlar tablo biçimli blok olarak kalır. Bu sayım gerçek içerik tablosu sayısı değildir. Alt bilgi temizliği veri çıkarma/temizleme aşamasının sorumluluğudur.
+- Numarasız, karma harfli ara başlıkların tamamı tipografisi kaybolmuş düz metinden güvenilir biçimde ayrılamaz; bu örnekte bazıları paragraf içinde kalır.
+
+### SDUSBED-YZSAGLIK
+
+- `1. Giriş`; alt ağaç aralığı `[3233, 5334)`.
+- `2. Materyal ve Metot`; alt ağaç aralığı `[9550, 13284)`.
+- `3. Bulgular`; alt ağaç aralığı `[13284, 23259)`.
+- 1. Giriş, 2. Materyal ve Metot, 3. Bulgular ve 4. Tartışma ve Sonuç bölümleri ile Sonuç/Kaynakça sınırları karşılaştırıldı.
+- Anketin (1), (2) gibi seçeneklerinin yasal fıkra sanıldığı görüldü. Madde bağlamı olmayan metinde bunlar artık liste öğesi; 125 liste öğesi fıkra olarak raporlanmıyor.
+- PDF akışında araya giren İngilizce özet ayrı başlık olarak kalıyor; çok sütunlu sayfa düzeni bu metin tanıyıcısıyla yeniden kurulmaz.
+
 ## Sonuç ve sınırlar
 
-- 5 belgenin tamamında kaynak yeniden kurma, tüm düğümlerin karakter sınırları, çocukların ebeveyn içinde kalması, kardeş sırası ve tekrarlanabilirlik kontrolleri geçti.
-- `PYTHONPATH=src .venv/bin/python -m pytest -q`: 41 test geçti. `.venv/bin/ruff check .`: başarılı.
-- Yeni bulunan değişiklik-notu ve sekmeli-denklem durumları bağımsız regresyon testleriyle korundu.
+- 9 belgenin tamamında (toplam 447.754 karakter) kaynak yeniden kurma, tüm düğümlerin karakter sınırları, çocukların ebeveyn içinde kalması, kardeş sırası ve tekrarlanabilirlik kontrolleri geçti.
+- `PYTHONPATH=src .venv/bin/python -m pytest -q`: 45 test geçti. `.venv/bin/ruff check .`: başarılı.
+- Değişiklik notları, sekmeli denklemler, vektör normu, ORCID/parametre satırları ve madde bağlamı dışındaki numaralı seçenekler bağımsız regresyon testleriyle korundu.
 - Bu kurallar sezgiseldir. PDF’ten metne aktarılmış gövde içi `(a)` işaretleri, dipnotlar ve tablo yerleşimi her belgede anlamsal olarak kusursuz ayrıştırılacağı anlamına gelmez. Özellikle son maddenin ardından gelen numaralı dipnotlar, metinde ayrı bir sınır yoksa aynı madde bağlamında kalabilir.
 - Pilotun hazır metnine tekrar `clean_text` uygulamak bazı madde/satır sınırlarını birleştirir; bu incelemede kullanılan hash’lerle aynı girdi değildir. Yeni ekip çıkarımıyla üretilen metin değişirse ağaç ve konumlar yeniden kontrol edilmelidir. #55’in temizleme kodu bu PR’da değiştirilmedi.
 - #74 PR’ı ekip incelemesi ve kabulü içindir; issue’yu kapatmak ve #75’e geçmek için PR’ın main’e alınması beklenir.

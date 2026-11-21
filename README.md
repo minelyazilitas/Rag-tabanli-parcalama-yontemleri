@@ -74,7 +74,7 @@ Kurulumdan sonra bir belgeyi elle kontrol etmek için:
 python scripts/inspect_structure.py data/processed/belge.txt
 ```
 
-#74 için ragson1 pilotundaki 3 yönetmelik ve 2 teknik mühendislik metni incelendi;
+#74 için ragson1 pilotundaki 3 yönetmelik ve 6 teknik/uygulamalı araştırma metni incelendi;
 kullanılan girdiler, kaynak hash'leri, bulgular ve yayın türü sınırı
 [inceleme kaydında](docs/structure_review.md) belgelenmiştir. Nihai kabul ekip
 incelemesindedir. Yeni veri setinin kaynak metni değişirse konumlar ve ağaç yeniden
