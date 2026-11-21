@@ -1,0 +1,245 @@
+"""Kaynak konumlarını değiştirmeden Türkçe belge yapısını tanıma.
+
+Kurallar düz metin üzerinde çalışır; PDF yerleşimi veya OCR bilgisi çıkarmaz.
+Numaralı başlık ile liste ayrımı sezgiseldir: tek seviyeli numaralarda büyük
+harfli veya bilinen rapor başlıkları, çok seviyeli numaralarda başlık metni olmasa da
+başlık kabul edilir. Ağacın yaprakları tek başına tüm metni içermez; C5 gibi
+tüketiciler başlık/madde metnini de korumak için ``iter_blocks()`` kullanmalıdır.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass, field
+from typing import Iterator, Literal
+
+from trchunk.core import Document
+
+BlockKind = Literal[
+    "document", "heading", "article", "clause", "subclause", "list_item", "paragraph", "table"
+]
+
+
+@dataclass
+class StructureNode:
+    """Bir kaynak bloğu ve ona bağlı alt yapı.
+
+    ``[start_char:content_end_char]`` düğümün kendi bloğudur (ayırıcı boşluklar
+    dahil). ``[start_char:end_char]`` ise bütün alt ağacı kapsar. Konumlar Python
+    karakter indeksleri, bitişler hariçtir. Başlık ``level`` değeri 1'den başlar;
+    diğer türlerde 0'dır. ``label`` yalnız gösterim içindir, kaynak metin değildir.
+    """
+
+    kind: BlockKind
+    start_char: int
+    end_char: int
+    content_end_char: int
+    label: str = ""
+    level: int = 0
+    children: list[StructureNode] = field(default_factory=list)
+
+    def iter_nodes(self) -> Iterator[StructureNode]:
+        """Kök dahil bütün düğümleri kaynak sırasıyla döndürür."""
+        yield self
+        for child in self.children:
+            yield from child.iter_nodes()
+
+    def iter_blocks(self) -> Iterator[StructureNode]:
+        """Kök hariç kaynak bloklarını döndürür; alt ağaç metnini tekrarlamaz."""
+        for node in self.iter_nodes():
+            if node.kind != "document":
+                yield node
+
+
+_ARTICLE = re.compile(r"^(?:(?:GEÇİCİ|EK)\s+)?MADDE\s+\d+(?:/?[A-Za-zÇĞİÖŞÜçğıöşü])?(?=\s|[-–—.:]|$)", re.I)
+_CLAUSE = re.compile(r"^\(\d+\)(?=\s|$)")
+_SUBCLAUSE = re.compile(r"^[a-zçğıöşü]\)(?=\s|$)", re.I)
+_LIST_ITEM = re.compile(r"^(?:\d+[.)]|[-•*])\s+")
+_NUMBERED = re.compile(r"^(\d+(?:\.\d+)*)(?:\.)?(?:\s+(.+))?$")
+_COMPACT_NUMBERED = re.compile(r"^(\d+(?:\.\d+)+)\.([A-ZÇĞİÖŞÜa-zçğıöşü].*)$")
+_SECTION = re.compile(
+    r"^(?:[A-ZÇĞİÖŞÜ]+\s+){1,3}(?:BÖLÜM|KISIM|KİTAP)$|^EK(?:\s*[-–:]?\s*\d+)?$", re.I
+)
+_MARKDOWN = re.compile(r"^(#{1,6})\s+(.+)$")
+# ragson1 / trrag.chunking.heading_starts içindeki == Başlık == kuralı.
+# Eski pilotta aynı işaretleme madde numaralarına da uygulanmıştı.
+_LEGACY_HEADING = re.compile(r"^(={2,})\s*([^=]{3,100}?)\s*={2,}(?=\s|$)")
+_INLINE_CLAUSE = re.compile(
+    r"[ \t–—.:-]*(?:\((?:Değişik|Ek|Mülga)[^()\r\n]*\)\d*[ \t–—.:-]*)*(\(\d+\))(?=\s|$)", re.I
+)
+_REPORT_TITLES = {
+    "giriş", "öz", "özet", "abstract", "materyal ve yöntem", "yöntem", "bulgular",
+    "materyal ve metot", "materyal ve metotlar", "gereç ve yöntem", "tartışma ve sonuç",
+    "sonuç", "sonuçlar", "sonuçlar ve tartışma", "sonuçlar ve tartışmalar",
+    "tartışma", "ilgili çalışmalar", "kaynaklar", "kaynakça", "ekler",
+}
+
+
+def _is_upper_title(text: str) -> bool:
+    letters = [char for char in text if char.isalpha()]
+    # ORCID numarası veya C:104 C:103 gibi sayısal tablo satırları başlık değildir.
+    return (
+        len(letters) >= 3 and all(char.isupper() for char in letters)
+        and sum(char.isdigit() for char in text) <= len(letters)
+        and not text.endswith((".", ":", ";", "!", "?"))
+    )
+
+
+def _is_report_title(text: str) -> bool:
+    # Örn. "Giriş (Introduction)"; gövde içindeki "1. Kimlik belgesi" liste kalır.
+    title = re.sub(r"\s*\([^()]*\)\s*$", "", text).strip()
+    title = title.replace("İ", "i").lower()
+    return _is_upper_title(text) or title in _REPORT_TITLES
+
+
+def _is_table_row(line: str) -> bool:
+    # DOCX çıkarıcısının "hücre | hücre" çıktısı ve TSV/Markdown tabloları.
+    if len([cell for cell in re.split(r"(?<!\|)\|(?!\|)", line) if cell.strip()]) >= 2:
+        return True
+    # PDF denklemlerinde de sekmeler var; denklem/ payda satırlarını TSV sanma.
+    if line.lstrip().startswith("(") or re.search(r"[=+∑∫√∗]", line):
+        return False
+    return len([cell for cell in line.split("\t") if cell.strip()]) >= 2
+
+
+def _classify(line: str) -> tuple[BlockKind, int]:
+    stripped = line.strip()
+    if _is_table_row(line):
+        return "table", 0
+    legacy = _LEGACY_HEADING.match(stripped)
+    if legacy:
+        if _ARTICLE.match(legacy[2]):
+            return "article", 0
+        if legacy.end() == len(stripped):
+            return "heading", len(legacy[1]) - 1
+    if _ARTICLE.match(stripped):
+        return "article", 0
+    if _CLAUSE.match(stripped):
+        return "clause", 0
+    if _SUBCLAUSE.match(stripped):
+        return "subclause", 0
+    heading = _MARKDOWN.match(stripped)
+    if heading:
+        return "heading", len(heading[1])
+    if _SECTION.fullmatch(stripped):
+        return "heading", 1
+    numbered = _NUMBERED.fullmatch(stripped) or _COMPACT_NUMBERED.fullmatch(stripped)
+    if numbered:
+        number, title = numbered.groups()
+        if "." in number or (title and _is_report_title(title)):
+            return "heading", number.count(".") + 1
+    if _LIST_ITEM.match(stripped):
+        return "list_item", 0
+    # Uzun büyük harfli gövde paragraflarını başlık saymamak için üst sınır.
+    if len(stripped) <= 100 and _is_report_title(stripped):
+        return "heading", 1
+    return "paragraph", 0
+
+
+def _source_lines(text: str) -> Iterator[str]:
+    """Maddeyle aynı satırdaki ilk fıkrayı metne dokunmadan ayırır."""
+    for line in text.splitlines(keepends=True):
+        stripped = line.lstrip()
+        marker = _LEGACY_HEADING.match(stripped) or _ARTICLE.match(stripped)
+        if marker and _classify(line)[0] == "article":
+            prefix = len(line) - len(stripped) + marker.end()
+            clause = _INLINE_CLAUSE.match(line[prefix:])
+            if clause:
+                boundary = prefix + clause.start(1)
+                yield line[:boundary]
+                yield line[boundary:]
+                continue
+        yield line
+
+
+def _heading_continuation(line: str) -> bool:
+    """PDF'te satıra sığmayan başlığın numarasız devamını tanır."""
+    stripped = line.strip()
+    return not any(pattern.match(stripped) for pattern in (_MARKDOWN, _LEGACY_HEADING, _NUMBERED, _COMPACT_NUMBERED, _SECTION))
+
+
+def _blocks(text: str) -> list[StructureNode]:
+    """Kaynağı değiştirmeden eksiksiz ve örtüşmesiz bloklara böler."""
+    nodes: list[StructureNode] = []
+    position = 0
+    after_blank = False
+    for line in _source_lines(text):
+        end = position + len(line)
+        if not line.strip():
+            if nodes:
+                nodes[-1].content_end_char = end
+                nodes[-1].end_char = end
+            after_blank = True
+            position = end
+            continue
+        kind, level = _classify(line.rstrip("\r\n"))
+        # Normal satırlar önceki bloğun devamıdır. Başlıklar ise ayrı tutulur.
+        # Boş satırlar farklı tabloları/paragrafları ayırır.
+        continuation = nodes and not after_blank and (
+            (kind == "paragraph" and nodes[-1].kind not in ("heading", "table"))
+            or (kind == "table" and nodes[-1].kind == "table")
+            or (kind == "heading" and nodes[-1].kind == "heading" and _heading_continuation(line))
+        )
+        if continuation:
+            nodes[-1].content_end_char = end
+            nodes[-1].end_char = end
+        else:
+            # İlk düğüm baştaki boşlukları da sahiplenir; ofsetler kaymaz.
+            nodes.append(StructureNode(kind, position if nodes else 0, end, end, line.strip(), level))
+        after_blank = False
+        position = end
+    if not nodes and text:
+        nodes.append(StructureNode("paragraph", 0, len(text), len(text)))
+    return nodes
+
+
+def parse_structure(doc: Document, *, repeated_headers: tuple[str, ...] = ()) -> StructureNode:
+    """Belge → başlık → madde → fıkra → bent ağacı oluşturur.
+
+    Numaralı listeler en yakın bent/fıkra/madde/başlığın altına girer.
+    Madde bağlamı yoksa (1) ve a) biçimleri fıkra/bent yerine liste sayılır.
+    Sonraki eş düzey düğüm önceki alt ağacı kapatır. Düz paragraflar mevcut
+    yapısal bağlama bağlanır; biçimi olmayan belgede kökün altında kalır.
+    Kaynak metne normalizasyon uygulanmaz: konumlar verilen ``doc.text`` içindir.
+    ``repeated_headers`` PDF'te üstbilgi olduğu doğrulanmış başlık adlarıdır.
+    İlk görünüm başlık kalır; tekrarları metin silinmeden paragraf sayılır.
+    Bu seçenek sayfa başlığının bölüm hiyerarşisini kesmesini önler.
+    """
+    root = StructureNode("document", 0, len(doc.text), 0, doc.doc_id)
+    headings: list[StructureNode] = []
+    article = clause = subclause = None
+    header_names = set(repeated_headers)
+    seen_headers: set[str] = set()
+    # Sonda kapatılan düğümlerin end_char değerleri tek geçişte belirlenir.
+    open_nodes = [root]
+    for node in _blocks(doc.text):
+        if node.kind == "heading" and node.label in header_names:
+            if node.label in seen_headers:
+                node.kind, node.level = "paragraph", 0
+            seen_headers.add(node.label)
+        if article is None and node.kind in ("clause", "subclause"):
+            node.kind = "list_item"
+        if node.kind == "heading":
+            while headings and headings[-1].level >= node.level:
+                headings.pop()
+            parent = headings[-1] if headings else root
+            headings.append(node)
+            article = clause = subclause = None
+        elif node.kind == "article":
+            parent = headings[-1] if headings else root
+            article, clause, subclause = node, None, None
+        elif node.kind == "clause":
+            parent = article or (headings[-1] if headings else root)
+            clause, subclause = node, None
+        elif node.kind == "subclause":
+            parent = clause or article or (headings[-1] if headings else root)
+            subclause = node
+        else:
+            parent = subclause or clause or article or (headings[-1] if headings else root)
+        while open_nodes[-1] is not parent:
+            open_nodes.pop().end_char = node.start_char
+        parent.children.append(node)
+        open_nodes.append(node)
+    for node in open_nodes:
+        node.end_char = len(doc.text)
+    return root
