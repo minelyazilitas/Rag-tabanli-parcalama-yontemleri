@@ -74,5 +74,8 @@ Kurulumdan sonra bir belgeyi elle kontrol etmek için:
 python scripts/inspect_structure.py data/processed/belge.txt
 ```
 
-#74 kabulü için veri setinden 3 yönetmelik ve 2 teknik raporun ağacı ayrıca elle
-kontrol edilmelidir. Sentetik otomatik testler bu kabul kontrolünün yerine geçmez.
+#74 için ragson1 pilotundaki 3 yönetmelik ve 2 teknik mühendislik metni incelendi;
+kullanılan girdiler, kaynak hash'leri, bulgular ve yayın türü sınırı
+[inceleme kaydında](docs/structure_review.md) belgelenmiştir. Nihai kabul ekip
+incelemesindedir. Yeni veri setinin kaynak metni değişirse konumlar ve ağaç yeniden
+kontrol edilmelidir; sentetik testler gerçek belge incelemesinin yerine geçmez.

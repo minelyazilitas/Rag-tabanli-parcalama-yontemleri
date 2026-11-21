@@ -63,7 +63,9 @@ _MARKDOWN = re.compile(r"^(#{1,6})\s+(.+)$")
 # ragson1 / trrag.chunking.heading_starts içindeki == Başlık == kuralı.
 # Eski pilotta aynı işaretleme madde numaralarına da uygulanmıştı.
 _LEGACY_HEADING = re.compile(r"^(={2,})\s*([^=]{3,100}?)\s*={2,}(?=\s|$)")
-_INLINE_CLAUSE = re.compile(r"[ \t–—.:-]*(\(\d+\))(?=\s|$)")
+_INLINE_CLAUSE = re.compile(
+    r"[ \t–—.:-]*(?:\((?:Değişik|Ek|Mülga)[^()\r\n]*\)\d*[ \t–—.:-]*)*(\(\d+\))(?=\s|$)", re.I
+)
 _REPORT_TITLES = {
     "giriş", "özet", "abstract", "materyal ve yöntem", "yöntem", "bulgular",
     "sonuç", "sonuçlar", "sonuçlar ve tartışma", "sonuçlar ve tartışmalar",
@@ -85,10 +87,12 @@ def _is_report_title(text: str) -> bool:
 
 def _is_table_row(line: str) -> bool:
     # DOCX çıkarıcısının "hücre | hücre" çıktısı ve TSV/Markdown tabloları.
-    for separator in ("|", "\t"):
-        if len([cell for cell in line.split(separator) if cell.strip()]) >= 2:
-            return True
-    return False
+    if len([cell for cell in line.split("|") if cell.strip()]) >= 2:
+        return True
+    # PDF denklemlerinde de sekmeler var; denklem/ payda satırlarını TSV sanma.
+    if line.lstrip().startswith("(") or re.search(r"[=+∑∫√∗]", line):
+        return False
+    return len([cell for cell in line.split("\t") if cell.strip()]) >= 2
 
 
 def _classify(line: str) -> tuple[BlockKind, int]:

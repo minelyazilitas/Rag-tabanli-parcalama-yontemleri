@@ -148,7 +148,12 @@ def test_ragson1_baslik_ve_madde_isaretleri_korunur():
     assert_source_tree(text, root)
 
 
-@pytest.mark.parametrize("prefix", ["MADDE 1- ", "  MADDE 1 – ", "== MADDE 1 == – "])
+@pytest.mark.parametrize("prefix", [
+    "MADDE 1- ", "  MADDE 1 – ", "== MADDE 1 == – ",
+    "MADDE 1- (Değişik:RG-9/7/2024-32597) ",
+    "== MADDE 1 == – (Değişik:RG-5/12/2015-29553)3 ",
+    "MADDE 1- (Ek:RG-1/1/2025-12345) (Değişik ibare:RG-2/2/2025-12346) ",
+])
 def test_maddeyle_ayni_satirdaki_ilk_fikra(prefix):
     text = prefix + "(1) İlk hüküm.\nDevam satırı.\na) Bent.\n(2) İkinci hüküm."
     root = parse(text)
@@ -192,3 +197,10 @@ def test_inceleme_komutu_windows_satir_sonlarini_degistirmez(tmp_path):
     tree = json.loads(result.stdout.decode("utf-8"))
     assert tree["end_char"] == len(text)
     assert tree["children"][0]["children"][0]["children"][0]["start_char"] == text.index("(1)")
+
+
+def test_pdf_denklemi_sekme_icerse_de_tablo_sayilmaz():
+    text = "3. YÖNTEM\nHassasiyet = doğru\tpozitif / toplam\n(doğru\tpozitif + yanlış\tpozitif)\n"
+    root = parse(text)
+    assert not any(n.kind == "table" for n in root.iter_blocks())
+    assert_source_tree(text, root)
