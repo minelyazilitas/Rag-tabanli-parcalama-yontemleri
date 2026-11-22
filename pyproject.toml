@@ -15,6 +15,7 @@ dependencies = [
     "tqdm",
     "pymupdf",
     "python-docx",
+    "openpyxl",
     "sentence-transformers",
     "faiss-cpu",
 ]

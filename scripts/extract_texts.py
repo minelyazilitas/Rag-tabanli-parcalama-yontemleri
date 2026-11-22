@@ -1,4 +1,4 @@
-# Bu dosya data/raw klasöründeki PDF ve Word (docx) belgelerini düz metne çevirir.
+# Bu dosya data/raw klasöründeki PDF, Word (docx) ve web sayfalarından kaydedilen txt belgelerini düz metne çevirir.
 # Metinler temizlendikten sonra data/processed klasörüne, her belge için ayrı bir .txt olarak kaydedilir.
 # Kullanmak için: python scripts/extract_texts.py
 
@@ -60,9 +60,9 @@ def main():
     output_dir = Path(sys.argv[2]) if len(sys.argv) > 2 else Path("data/processed")
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    files = sorted(p for p in input_dir.iterdir() if p.suffix.lower() in (".pdf", ".docx"))
+    files = sorted(p for p in input_dir.iterdir() if p.suffix.lower() in (".pdf", ".docx", ".txt"))
     if not files:
-        print(f"{input_dir} klasöründe PDF veya DOCX dosyası bulunamadı.")
+        print(f"{input_dir} klasöründe PDF, DOCX veya TXT dosyası bulunamadı.")
         return
 
     done = set()
@@ -75,6 +75,9 @@ def main():
         try:
             if file.suffix.lower() == ".pdf":
                 text = clean_pages(pdf_to_pages(file))
+            elif file.suffix.lower() == ".txt":
+                # Web sayfalarından kaydedilen metinlerde her satır zaten bir paragraf
+                text = clean_text(file.read_text(encoding="utf-8").replace("\n", "\n\n"))
             else:
                 text = clean_text(docx_to_text(file))
         except Exception as e:
