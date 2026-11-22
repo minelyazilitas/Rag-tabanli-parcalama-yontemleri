@@ -4,7 +4,7 @@ from trchunk.core import Document
 from trchunk.data.dataset import load_documents, load_questions
 
 
-def test_belgeler_document_olarak_okunuyor(tmp_path):
+def test_load_documents(tmp_path):
     (tmp_path / "a.txt").write_text("Madde 1 - Deneme metni.", encoding="utf-8")
     row = '{"doc_id": "a", "category": "yapisal", "source": "a.pdf", "text_path": "a.txt"}\n'
     (tmp_path / "documents.jsonl").write_text(row, encoding="utf-8")
@@ -18,7 +18,7 @@ def test_belgeler_document_olarak_okunuyor(tmp_path):
     assert docs[0].metadata["source"] == "a.pdf"
 
 
-def test_sorular_okunuyor(tmp_path):
+def test_load_questions(tmp_path):
     row = '{"qid": "q1", "doc_id": "a", "question": "?", "question_type": "cevapsiz", "answer": "", "evidence": [], "group_id": "g1"}\n'
     (tmp_path / "questions.jsonl").write_text(row + "\n", encoding="utf-8")
 
@@ -28,7 +28,7 @@ def test_sorular_okunuyor(tmp_path):
     assert questions[0]["evidence"] == []
 
 
-def test_bilinmeyen_kategori_hata_verir(tmp_path):
+def test_wrong_category(tmp_path):
     (tmp_path / "a.txt").write_text("deneme", encoding="utf-8")
     row = '{"doc_id": "a", "category": "roman", "source": "a.pdf", "text_path": "a.txt"}\n'
     (tmp_path / "documents.jsonl").write_text(row, encoding="utf-8")
@@ -36,7 +36,7 @@ def test_bilinmeyen_kategori_hata_verir(tmp_path):
         load_documents(tmp_path / "documents.jsonl")
 
 
-def test_bilinmeyen_soru_tipi_hata_verir(tmp_path):
+def test_wrong_question_type(tmp_path):
     row = '{"qid": "q1", "doc_id": "a", "question": "?", "question_type": "kolay", "answer": "", "evidence": [], "group_id": "g1"}\n'
     (tmp_path / "questions.jsonl").write_text(row, encoding="utf-8")
     with pytest.raises(ValueError):
