@@ -140,3 +140,14 @@ python scripts/check_c5_review.py tests/fixtures/structure_review/manifest.json 
 
 Kontrol komutu tokenizer'ı yalnız yerel önbellekten okur; model indirmez,
 embedding/LLM veya retrieval deneyi çalıştırmaz.
+
+## Kanıt konumuna dayalı retrieval metrikleri (#69)
+
+`trchunk.evaluation.retrieval_metrics(question, ranked_chunks, document=doc,
+corpus_chunks=all_chunks, k=5)` Recall, Coverage, Context Precision, MRR@10,
+nDCG@10 ve Boundary Fragmentation döndürür. Kanıtlar #56 soru formatından,
+parçalar ortak `Chunk` modelinden okunur. Cevapsız sorular puan ortalamalarından
+çıkarılır ve `summarize_retrieval(rows)` ile ayrı sayılır. Tüm indeksin verilmesi
+nDCG'nin ideal sıralaması ve gerçek parça sayısı için zorunludur.
+
+[Tanımlar, elle hesaplanan kabul örneği ve #70 entegrasyonu](docs/retrieval_metrics.md).
