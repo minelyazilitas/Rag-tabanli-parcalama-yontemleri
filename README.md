@@ -141,6 +141,29 @@ python scripts/check_c5_review.py tests/fixtures/structure_review/manifest.json 
 Kontrol komutu tokenizer'ı yalnız yerel önbellekten okur; model indirmez,
 embedding/LLM veya retrieval deneyi çalıştırmaz.
 
+## Belgedeki kanıt konumlarını bulma (#58)
+
+Kurulumdan sonra depo kökünde belge kimliğini ve kanıt metnini verin.
+
+```bash
+python scripts/find_span.py belge_01 "Kanıt burada."
+```
+
+Araç varsayılan olarak `data/documents.jsonl` dosyasını kullanır. Başka bir
+manifest için `--documents PATH` ekleyin. Tek eşleşmede `{"start": 2, "end": 17}`
+gibi bir JSON nesnesi, birden çok eşleşmede kaynak sırasına göre sıralanmış bir
+JSON listesi döner. Örtüşen eşleşmeler de listelenir.
+
+`[start, end)` aralığında başlangıç dahil, bitiş hariçtir. Konumlar
+`load_documents` tarafından okunan `Document.text` üzerindeki Python karakter
+indeksleridir. Boşluk, sekme ve satır sonu dizileri eşleştirmede tek boşluk
+sayılır. `text[start:end]` özgün boşlukları korur. Boşlukları aynı şekilde
+sadeleştirince dilim ve aranan kanıt eşittir. Harfler ve noktalama bire bir eşleşir.
+
+Kanıt bulunamazsa stdout'a `[]`, stderr'e hata mesajı yazılır ve komut başarısız
+çıkış kodu döndürür. Boş kanıt, geçersiz veya yinelenen belge kimliği ve manifest
+okuma hataları da stderr'e yazılır ve başarısız çıkış kodu döndürür.
+
 ## Kanıt konumuna dayalı retrieval metrikleri (#69)
 
 `trchunk.evaluation.retrieval_metrics(question, ranked_chunks, document=doc,
