@@ -75,6 +75,26 @@ def analyze_document(doc, tokenizer):
         "has_table": structure_stats["table"] > 0,
     }
 
+    headings = [
+        node.label
+        for node in parse_structure(doc).iter_blocks()
+        if node.kind == "heading"
+    ]
+
+    numeric_headings = [
+        h for h in headings
+        if re.fullmatch(r"\d+(?:[.,]\d+)+\.?", h.strip())
+    ]
+
+    table_captions = re.findall(
+        r"(?im)^[ \t]*(?:tablo|çizelge|table)[ \t]+\d+[A-Z]?(?:[.:][ \t]*|[ \t]+|$)[^\n]*",
+        text
+    )
+
+    stats["numeric_heading_count"] = len(numeric_headings)
+    stats["table_caption_count"] = len(table_captions)
+    stats["has_table_caption"] = bool(table_captions)
+
     stats.update(structure_stats)
     return stats
 
@@ -94,6 +114,8 @@ def summarize_by_category(rows):
         "paragraph_count",
         "sentence_count",
         "average_sentence_length",
+        "numeric_heading_count",
+        "table_caption_count",
         "heading",
         "article",
         "clause",
