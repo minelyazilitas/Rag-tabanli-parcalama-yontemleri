@@ -1,0 +1,71 @@
+Alan Turing Kimdir? Bilgisayar Biliminin Babası ve Hayat Hikayesi (2026)
+
+Alan Turing'in hayatı: Turing makinesi, Bletchley Park'ta Enigma'nın kırılması, Turing testi ve 50 poundluk banknota uzanan rehabilitasyon hikayesi.
+
+Kısa cevap
+
+Alan Turing (1912-1954), hesaplama teorisinin kurucusu ve Bletchley Park'ta Enigma şifresinin kırılmasında belirleyici rol oynayan İngiliz matematikçidir. Turing testini ortaya koyan bilim insanı, 1952'de eşcinselliği nedeniyle mahkûm edildi; 2013'te kraliyet affıyla rehabilite edildi ve 2021'de resmi 50 poundluk banknota işlendi.
+
+Alan Mathison Turing (23 Haziran 1912, Londra - 7 Haziran 1954, Wilmslow), İngiliz matematikçi, mantıkçı ve kriptanalisttir. Hesaplama teorisinin kurucu figürü olarak kabul edilen Turing, günümüz bilgisayarlarının kavramsal modeli sayılan Turing makinesini tanımladı; İkinci Dünya Savaşı sırasında Bletchley Park’ta Alman Enigma şifresinin kırılmasında belirleyici rol oynadı ve yapay zekanın temel tartışmasını başlatan Turing testini ortaya koydu.
+
+Turing’in hayatı, bilimsel dahiyle toplumsal zulmün iç içe geçtiği bir hikayedir: 1952’de eşcinselliği nedeniyle mahkûm edildi, güvenlik yetkisi elinden alındı ve 1954’te 41 yaşında öldü. Ölümünden on yıllar sonra İngiliz devleti onu resmen rehabilite etti; Bank of England, 2021’de 50 poundluk banknotun yüzüne resmini koydu.
+
+Bu makalede Turing’in bilimsel çalışmaları, savaş katkısı, ölümü ve sonraki on yıllardaki rehabilitasyonu ele alınmaktadır.
+
+Eğitim ve Turing Makinesi
+
+Turing, Londra’da doğdu; anne ve babası, Hindistan’da görevli bir memur ailesinin çocuklarıydı. Sherborne’da yatılı okulda okudu; bilime ve matematiğe olan ilgisi, klasik eğitime öncelik veren okul geleneğiyle çatışıyordu. 1931’de Cambridge’deki King’s College’a girdi ve 1934’te birincilikle matematik bölümünden mezun oldu; 1935’te, 22 yaşında, kolejin üyesi (fellow) seçildi.
+
+1936’da yayımladığı On Computable Numbers, with an Application to the Entscheidungsproblem makalesi, hesaplanabilirlik kavramını biçimlendirdi. Makalede tanımladığı soyut hesaplama aygıtı, basit kurallarla bir bant üzerinde sembolleri okuyup yazan bir modeldir ve sonradan Turing makinesi olarak adlandırıldı. Turing bu modelle, bazı matematiksel problemlerin hiçbir genel algoritmayla çözülemeyeceğini gösterdi. Modern bilgisayarların program ve veri ayrımına dayalı yapısı, bu soyut aygıtın somutlaşması olarak kabul edilir. Turing, 1936-1938 arasında Princeton Üniversitesi’nde Alonzo Church’ün danışmanlığında doktora yaptı.
+
+Lise yıllarının en önemli bağı, arkadaşı Christopher Morcom ile paylaştığı bilim merakıydı; Morcom’un 1930’da ölümü, Turing’i zihin ile madde arasındaki ilişki sorusuna yönlendiren kişisel bir dönüm noktası oldu. Princeton’daki doktora çalışmasında tanımının, Church’ün lambda hesabına dayalı çözümüyle denk olduğunu gösterdi; bu sonuç, Church-Turing tezi olarak bilinir ve hesaplanabilirliğin biçimsel sınırlarına ortak bir çerçeve sunar.
+
+Turing makinesi, sonraki on yıllarda depolanan programlı bilgisayarların tasarımına giden yolun kavramsal haritası oldu; hesaplanabilirlik teorisi, bugün bilgisayar biliminin kuramsal temel direklerinden biridir.
+
+Bletchley Park ve Enigma
+
+Eylül 1939’da İngiltere savaşa girdiğinde Turing, Bletchley Park’taki hükümet şifre çözme merkezine katıldı. Alman ordusu ve hava kuvvetlerinin kullandığı Enigma şifre makinesinin günlük ayarları, o dönem kırılamaz kabul ediliyordu. Turing, Polonyalı kriptanalistlerin önceki çalışmalarını temel alarak şifre çözme işlemini otomatikleştiren Bombe makinesini tasarladı; Gordon Welchman’ın eklemeleriyle makinenin verimi arttı ve günlük şifre anahtarlarının sistematik biçimde bulunması mümkün hale geldi.
+
+Turing, deniz kuvvetlerinin daha karmaşık Enigma varyantını kırmaya yönelen Hut 8 biriminin başındaydı; geliştirdiği Banburismus adlı istatistik yöntem, Atlantik’te konvoyların korunmasında belirleyici oldu. Tarihçilere göre Bletchley Park’ın çalışması savaşın bitişini yaklaşık iki yıl öne aldı; bu kestirim, milyonlarca insanın hayatını kurtardığı şeklinde yorumlanır. Turing, savaştaki hizmetleri nedeniyle 1946’da OBE nişanıyla ödüllendirildi. Savaş yıllarında ayrıca konuşma şifrelemesi üzerine çalıştı; bu proje, onun dijital ses işleme konusundaki erken ilgisi olarak kaydedilir.
+
+Kasım 1942’de Turing, müttefik şifre çözme iş birliğini güçlendirmek üzere ABD’ye gitti; Washington’da Amerikalı kriptanalistlerle teknik paylaşımlarda bulundu ve konuşma şifrelemesi araştırmalarını yerinde inceledi. Meslektaşları arasında Prof lakabıyla tanınan Turing, savaş boyunca pratik mühendislik ile soyut matematik arasında gidip gelen bir çalışma biçimi sergiledi; ses şifreleme çalışmalarının bir bölümünü Hanslope Park’ta yürüttü.
+
+Bletchley Park’taki çalışma, savaş gizliliği nedeniyle uzun yıllar kamuoyundan saklandı; Turing’in katkısının tam ölçüsü ancak on yıllar sonra değerlendirilebildi.
+
+Bilgisayar Tasarımı ve Yapay Zeka
+
+Savaş sonrası Turing, Ulusal Fizik Laboratuvarı’nda otomatik hesaplama makinesi ACE’in tasarımını üstlendi; 1945’te sunduğu rapor, saklanan programlı bilgisayarın ayrıntılı bir tasarımı olarak kabul edilir. 1948’de Manchester Üniversitesi’ne geçti ve Manchester Mark 1 bilgisayarının ilk programlamasına katkıda bulundu.
+
+1950’de Mind dergisinde yayımlanan Computing Machinery and Intelligence makalesi, makineler düşünebilir mi sorusunu test edilebilir bir biçimde ele aldı. Turing, bir değerlendiricinin yazılı konuşmayla makineyi insandan ayırt edememesi durumunda makinenin zekâ gösterdiğini söyleyen deneyi önerdi; bu deney Turing testi adıyla yapay zekanın kurucu tartışması haline geldi. Turing, satranç oynayan bir programın ilk taslaklarından birini de yazdı; 1951’de Kraliyet Cemiyeti’nin üyeliğine seçildi.
+
+Turing’in bilgisayarlara yaklaşımı, yalnızca hesaplama aygıtları değil, öğrenen sistemler olarak tanımlanıyordu; ona göre makineler, çocukların öğrenme biçimine benzer süreçlerle eğitilebilir ve davranışlarını geliştirebilirdi. Bu görüş, sonraki on yıllarda makine öğrenmesi alanının felsefi zemini olarak anılır.
+
+1950 tarihli makale, makinelerin düşünemeyeceğine dair dönemin yaygın itirazlarını tek tek ele alır; dini, matematiksel ve bilinç temelli argümanlara verdiği yanıtlar, yapay zeka felsefesinin ilk sistematik metinlerinden biri sayılır. Turing, öncelikle basit bir çocuk makineden yola çıkarak öğrenme programlarının disiplin, ödül ve ceza mekanizmalarıyla geliştirilebileceğini öne sürdü; bu yaklaşım, pekiştirmeli öğrenmenin kavramsal öncüllerinden biri olarak değerlendirilir.
+
+Biyoloji ve Son Yılları
+
+Turing’in son araştırma dönemi, biyolojik örüntülerin oluşumunu matematiksel olarak açıklamayı hedefledi. 1952’de yayımlanan The Chemical Basis of Morphogenesis makalesi, iki kimyasalın etkileşimiyle leke ve çizgi gibi örüntülerin ortaya çıkabileceğini gösterdi; tepkime-difüzyon sistemleri olarak bilinen bu modeller, sonraki on yıllarda deneysel biyolojide doğrulandı. Turing’in biyolojiye yaklaşımı, karmaşık doğal biçimlerin basit kurallardan doğabileceği fikrine dayanır ve bugün matematiksel biyolojinin klasik metinleri arasında sayılır.
+
+Biyolojiye yönelik ilgisi çocukluk yıllarına dayanır; Turing, doğadaki simetri ve örüntülerin matematikle açıklanabileceğine genç yaşta inanmıştı. Morfojenez makalesi, Kraliyet Cemiyeti’nin felsefi dergisinde yayımlandı ve yaşamının son yıllarında ördüğü daha geniş bir araştırma programının ilk parçasıydı; ölümü, bu programın tamamlanmadan kalmasına yol açtı. Sonraki on yıllarda araştırmacılar, tepkime-difüzyon mekanizmalarının canlılardaki desenlerdeki karşılıklarını deneysel olarak gösterdi.
+
+Bu dönemde özel hayatı, devletin baskısının hedefi oldu. Ocak 1952’de evindeki hırsızlık olayını polise bildiren Turing, soruşturma sırasında bir erkekle ilişkisi olduğunu belirtti; dönemin İngiliz yasalarına göre erkekler arası cinsel ilişki suç kapsamındaydı. 31 Mart 1952’de ağır müstehcenlik suçundan mahkûm edildi; hapis yerine, östrojen hormonu tedavisiyle denetimli serbestliği kabul etti. Güvenlik yetkisi kaldırıldı ve gizli çalışmalara erişimi sona erdi.
+
+Turing, 7 Haziran 1954’te Wilmslow’daki evinde öldü ve ertesi gün bulundu; sinamekiyle kaplı bir elmanın yanında sodyum siyanür izlerine rastlandı. Adli soruşturma intihara bağlı ölüm sonucu verdi; ailesi ise kazaya bağlı olası bir açıklamayı dışlamadı. 41 yaşında ölümü, bilim tarihinin en büyük kayıplarından biri olarak anılır.
+
+Rehabilitasyon ve Miras
+
+Turing’in ölümünden sonraki on yıllarda, mahkûmiyetinin düzeltilmesi için kampanyalar yürütüldü. 2009’da Başbakan Gordon Brown, devlet adına resmi bir özür yayımladı. Aralık 2013’te Kraliçe II. Elizabeth, Turing’i ölümünden sonra affetti; 2017’de yürürlüğe giren ve Turing Yasası olarak bilinen mevzuat, benzer suçlamalarla mahkûm edilen binlerce erkeğe toplu af getirdi. Temmuz 2019’da Bank of England, 50 poundluk banknotun yüzünde Turing’in resminin yer alacağını açıkladı; banknot, 23 Haziran 2021’de doğum gününde tedavüle girdi ve bir bilim insanının İngiliz para tarihinde bu biçimde onurlandırılmasının simgesi oldu.
+
+Toplumsal yeniden değerlendirme kültürel alana da yansıdı: 2001’de Manchester’da anıt heykeli dikildi, 2014’te hayatını konu alan The Imitation Game filmi geniş izleyici kitlesine ulaştı ve 1966’dan bu yana verilen Turing Ödülü, hesaplama bilimlerindeki en yüksek onur olarak anılmaya devam etmektedir. Mahkûmiyetin ardından yaşanan bu dönüşüm, bilim tarihinin en belirgin rehabilitasyon örneklerinden biri olarak değerlendirilir.
+
+Turing’in mirası, hesaplama teorisinden kriptografiye ve yapay zekaya uzanan geniş bir alana yayılır. Bilgisayar biliminin en prestijli ödülü onun adını taşımaktadır; Bletchley Park bugün bir müze olarak ziyaret edilmektedir. Hayatının trajik sonu ve sonraki rehabilitasyonu, bilimsel katkının toplumsal hoşgörüyle iç içe geçtiğini gösteren örnekler arasında anılmaktadır: Turing’in düşünce deneyleri, bugün kullanılan her bilgisayarda ve her yapay zeka modelinde varlığını sürdürmektedir.
+
+Sık sorulan sorular
+
+23 Haziran 1912'de Londra'da doğan İngiliz matematikçi, mantıkçı ve kriptanalisttir. Turing makinesi kavramıyla hesaplama teorisinin temellerini attı, İkinci Dünya Savaşı'nda Enigma şifresinin kırılmasında belirleyici rol oynadı ve yapay zekanın temel tartışmasını başlatan Turing testini önerdi.
+
+Turing, Polonyalı kriptanalistlerin önceki çalışmalarını temel alarak Enigma ayarlarını otomatik olarak arayan Bombe makinesini tasarladı; Gordon Welchman'ın eklemeleriyle makinenin verimi arttı. Deniz Enigma'sını kırmaya yönelik Hut 8 birimini yönetti; tarihçilere göre bu çalışmalar savaşın bitişini yaklaşık iki yıl öne aldı.
+
+1952'de, dönemin İngiliz yasalarına göre suç olan erkekler arası cinsel ilişki nedeniyle ağır müstehcenlikten mahkûm edildi; hapis yerine hormonal tedavili denetimli serbestliği kabul etti ve güvenlik yetkisi elinden alındı. 2013'te kraliyet affıyla rehabilite edildi, 2017'de yürürlüğe giren Turing Yasası benzer suçlamalarla mahkûm edilenlere toplu af getirdi.
+
+Turing'in 1950 tarihli makalesinde önerdiği deneydir: bir değerlendirici, yazılı konuşma üzerinden karşısındaki makineyi insandan ayırt edemiyorsa, makinenin zekâ gösterdiğini kabul etme ölçütü olarak tanımlanır. Deney, yapay zekanın kurucu tartışmalarından biri haline gelmiştir.

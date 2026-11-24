@@ -1,0 +1,1332 @@
+Suleyman Demirel University
+
+Journal of Health Sciences
+Volume 12, Issue 3, 297 - 308, 2021
+
+Süleyman Demirel Üniversitesi
+Sağlık Bilimleri Dergisi
+Cilt 12, Sayı 3, 297 - 308, 2021
+
+Yapay Zeka ve Sağlıkta Yapay Zekanın Kullanımına Yönelik Sağlık Bilimleri
+
+Fakültesi Öğrencilerinin Görüşleri
+
+Artificial Intelligence and The Use of Artificial Intelligence in Health: Opinions
+
+of Health Sciences Students
+
+Yusuf YILMAZ 1,2*
+, Derya UZELLİ YILMAZ 3
+, Duygu YILDIRIM 3
+, Esra AKIN 3
+,
+
+Derya ÖZER KAYA4
+
+1 McMaster Üniversitesi, Sağlık Bilimleri Fakültesi, Tıp Bölümü, Hamilton, Ontario, Kanada
+
+2 Ege Üniversitesi, Tıp Fakültesi, Tıp Eğitimi Anabilim Dalı, İzmir, Türkiye 3İzmir Katip Çelebi Üniversitesi, Sağlık Bilimleri Fakültesi, Hemşirelik Bölümü, İzmir, Türkiye 4İzmir Katip Çelebi Üniversitesi, Sağlık Bilimleri Fakültesi, Fizyoterapi ve Rehabilitasyon Bölümü, İzmir, Türkiye
+
+Ö Z E T
+
+Amaç: Bu araştırma, yapay zeka ve sağlıkta yapay zekanın kullanımına yönelik sağlık bilimleri fakültesi öğrencilerinin görüşlerinin belirlenmesi amacı ile yapılmıştır.
+
+Materyal-Metot: Tanımlayıcı tipteki bu araştırma, Mayıs-Temmuz 2020 tarihleri arasında, İzmir ilinde yer alan bir üniversitenin Sağlık Bilimleri Fakültesi hemşirelik (n=182), fizyoteretapi ve rehabilitasyon (n=191) ve beslenme ve diyetetik (n=32) bölümünde öğrenim gören 405 sağlık bilimleri öğrencisinin katılımı ile gerçekleştirilmiştir. Araştırma verileri, Yapay Zeka Farkındalık Anketi ile toplanmıştır. Nitel veriler tematik içeriz analizi yöntemiyle değerlendirilirken, niceliksel verilerin analizinde tanımlayıcı istatistikler kullanılmıştır.
+
+Bulgular: Araştırma bulguları; öğrencilerin yarıya yakın kısmı (%47,9, n=194) sağlıkta yapay zeka kavramı ve çoğunluğunun (%75,6, n=306) günlük hayatta yapay zeka ile desteklenen programlar hakkında bilgi sahibi olduklarını, yarısından fazlasının sağlıkta yapay zeka kullanımı hakkında bilgi sahibi olduklarını (%55,8, n=226) ve büyük çoğunluğunun (%92, n=372) bilgiye sosyal medyadan ulaştıklarını gösterdi. Öğrenciler sağlıkta yapay zeka kullanımı ile ilgili görüşlerini sağlıkta yapay zeka kullanımına yönelik olumlu görüşler, olumsuz görüşler, endişeler ve bilgi eksikliği temaları ile ifade etti. Öğrenciler sağlıkta yapay zeka kullanımına yönelik uygulama önerileri arasında; tıbbi hataların önlenmesine yönelik uygulamalar, klinik karar vermeyi kolaylaştıracak uygulamalar, sağlık profesyonellerinin iş yükünü azaltmaya yardımcı uygulamalar ve robotik uygulamalar yer aldı.
+
+Sonuç: Araştırma sonucunda Sağlık Bilimleri Fakültesi öğrencilerinin yapay zeka ve sağlıkta yapay zeka kullanımının farkında oldukları ve yapay zeka araçlarının kullanmak istedikleri ancak bu konuda endişelerinin ve bilgi eksikliğinin olduğu görülmüştür. Geleceğin sağlık profesyonellerini, yapay zeka teknolojilerine hazırlamak için eğitim müfredatında yapay zeka ile ilgili içeriklerin dahil edilmesinin önemli olduğu düşünülmektedir.
+
+Anahtar Kelimeler: Yapay zeka, sağlık, makine öğrenmesi, farkındalık, öğrenci görüşleri
+
+Alınış / Received: 10.06.2021 Kabul / Accepted: 31.08.2021 Online Yayınlanma / Published Online: 20.12.2021
+
+*Corresponding author: yusuf.yilmaz@ege.edu.tr
+
+DOI: 10.22312/sdusbed.950372
+ARAŞTIRMA MAKALESİ
+
+A B S T R A C T
+
+Objective: This study aimed to determine the opinions of students from health sciences faculty on artificial intelligence (AI) and the use of AI in health.
+
+Material and Method: The study utilized a survey design and was conducted with 405 health sciences faculty students participation from nursing (n=182), physiotherapy and rehabilitation (n=191), and nutrition and dietetics (n=32) departments. Research data were collected using an AI opinions questionnaire. Qualitative data were analyzed thematically, and descriptive statistics were used in the analysis of quantitative data.
+
+Results: The students stated that almost half (47.9%, n=194) have knowledge toward AI in health, the majority (75.6%, n=306) were aware of the everyday online applications supported by AI, more than half of them knew the use of AI in health (55.8%, n=226) and the majority of the students (92%, n=372) indicated that they learn more about AI from social media. Students expressed their views on the use of AI in health with the themes of positive opinions, negative opinions, concerns, and lack of knowledge about the use of AI in health. The students suggested applications to prevent medical errors, applications to facilitate clinical decision making.
+
+Conclusions: This study concludes that health science students are aware of the use of AI and AI in health and they want to use AI tools in their education but they have concerns and lack of knowledge on AI. The curriculum in health sciences education should include AI-related content to prepare future healthcare professionals ready for AI technologies.
+
+Keywords: Artificial intelligence, health, machine learning, awareness, opinion of students
+
+1. Giriş
+
+Yapay zeka, alanın öncü isimlerinden John McCarthy tarafından “Zeki makineler özellikle de, zeki bilgisayar programları yapma bilimi ve mühendisliği” olarak tanımlanmıştır [1]. Makine öğrenimi önemli bir çalışma alanını oluşturan çağdaş yapay zekanın omurgası, bir girdi verildiğinde uygun çıktıları tahmin etmek için büyük veri kümeleri üzerinde bir algoritma eğitimini içerir [2]. Son yıllarda, derin sinir ağlarının, doğal dil işlemenin ve robotik teknolojinin gelişmesiyle yapay zeka alanında büyük ilerlemeler kaydedilmiştir. Örnegin günlük hayatta internet ortamında sesli komut tanıma (Siri Google Asistan), maildeki spam (istenmeyen posta) kutusu, öneriler (youtube video önerisi, alışveriş sitelerindeki ürün önerileri), çeviri programları (Google translate/ çeviri) gibi sıklıkla kullandığımız pek çok araç yapay zeka teknolojisi ile desteklenmektedir [3].
+
+Sağlık hizmetlerinde verilerin karmaşıklığı ve artışı nedeni ile yapay zekanın bu alanda kullanımına dikkat çekilmiştir. Gelecekte yapay zekanın sağlığın çeşitli alanlarını önemli ölçüde etkilemesi beklenmektedir ve sağlık hizmetlerinin birçok yönünü iyileştirme potansiyeline sahip olduğu düşünülmektedir [4,5].
+
+Yapay zeka teknolojilerinin sağlık alanında erken teşhis, doğru tanılama, klinik karar verme, sağlığı koruyup sürdürme gibi alanlarda kullanıldığı bilinmektedir [5]. Son yıllarda, yapay zekanın sağlıkta pek çok alanda kullanım örnekleri karşımıza çıkmaktadır. Bu uygulamalara, Birleşik Krallık’ta yapay zeka sohbet botu şeklinde bir yapay zeka klinisyeninin oluşturulması örnek verilebilir [6]. Ayrıca Çin’de radyologlar beyin tomografisi taramalarını ve x-ışınlarını okurken tıbbi tanıyı iyileştirmek ve akciğer kanseri hastalarında şüpheli lezyonları ve nodülleri belirlemek için yapay zeka teknolojisini kullanmaktadırlar [7]. Amerika’da yapay zeka platformunu onkoloji tedavilerini analiz etmek ve yapay zekanın daha az yan etkiye sahip ilaçlar tasarlayıp tasarlayamayacağını görmek için kullanıldığı bilinmektedir [5,8,9]. Bu örnek uygulamalar, yapay zekanın, bilgi işleyebilme yeteneği ile sağlıkta
+
+yanlış tanılama ve tıbbi hatalar sorununu büyük ölçüde çözebileceğini ve verimliliği arttırmak için tıbbi malpraktis oranını azaltıcı rolü olan araçlar olarak kullanılabileceğini bildirmektedir [10,11]. Sağlık hizmeti sunumunda ve tıbbi araştırmalarda yapay zeka tekniklerinin potansiyel rolleri daha belirgin hale gelse de, pek çok yapay zeka uygulamasının tam olgunluğu henüz gerçekleşmemiştir. Bu nedenle, gelecekte yapay zekanın insan vizyonu, dil işleme ve bağlama özgü akıl yürütme özelliklerinin ne tür sorunları ya da zorlukları beraberinde getireceği henüz belirsizdir [8,9].
+
+Yapay zeka teknolojisindeki gelişmeler göz önüne alındığında, sağlık profesyonellerinin klinik ortamında farklı teknolojiler ve ilgili uygulamalarla karşılaşacaklarına şüphe yoktur. Geleceğin sağlık profesyonelleri olan öğrencilerin eğitimlerini tamamlayarak sağlık profesyoneli olarak kariyerlerine başlayacakları sırada, klinik ortamlarında çeşitli yapay zeka araçlarının kullanılacağı düşünülmektedir. Bu nedenle, eğitimcilerin ve yöneticilerin, geleceğin sağlık profesyonellerini yapay zeka teknolojilerinden yararlanmaları konusunu titizlikle ele almaları gerekmektedir. Yurtdışında pek çok sağlık bilimleri yüksek öğretim kuruluşları, yapay zeka konusunun sağlık hizmetleri profesyonel eğitiminin her seviyesine entegre edilmesini duyurmuştur [12–16]. Öte yandan, tıp fakültesi öğrencileri ile yapılan bir çalışmada araştırmaya katılan öğrencilerin çoğunluğu, yapay zeka öğrenmenin kariyerleri için çok önemli olduğunu belirtmiştir [17].
+
+Yapay zekayı öğrenciler, sağlık hizmetleri ve profesyonel organizasyon genelinde sağlık bilimleri eğitimine dahil etme arzusu, böyle bir müfredatın nasıl geliştirilmesi gerektiği konusunda daha fazla araştırma yapılması ihtiyacını vurgulamaktadır. Literatürde tıp öğrencilerinin yapay zekanın sağlıkta kullanımına yönelik görüşleri [18] bulunmasına rağmen diğer sağlık bilimleri öğrencilerinin görüşlerine yönelik çalışmalar daha kısıtlıdır. Aynı zamanda sağlık bilimleri öğrencilerinin yapay zeka ile ilgili temel bilgilerini, görüşlerini ve endişelerini anlamak, sağlıkta yapay zeka uygulamaları konusunda farkındalıklarının artırılmasını ve bu konuda verilmesi gereken eğitimin şekillendirilmesini sağlayabilir. Bu bağlamda araştırma, sağlık bilimleri fakültesi öğrencilerinin (hemşirelik, fizyoterapi ve rehabilitasyon, beslenme ve diyetetik) yapay zeka ve sağlıkta yapay zeka kullanımına yönelik görüşlerinin belirlenmesi amacı ile gerçekleştirilmiştir.
+
+2. Materyal ve Metot
+
+Araştırmanın Tipi
+
+Araştırma tanımlayıcı tipte gerçekleştirilmiştir. Araştırmanın evrenini, 2019-2020 Eğitim Öğretim yılında İzmir’de bulunan bir devlet üniversitesinin Sağlık Bilimleri Fakültesi hemşirelik, fizyoterapi ve rehabilitasyon, beslenme ve diyetetik bölümlerinde öğrenim gören öğrenciler (N=1354) oluşturmuştur. Araştırmada örneklem seçimine gidilmemiş olup, araştırmanın yapıldığı tarihlerde çalışmaya katılmayı kabul eden öğrenciler (n=405) araştırmanın örneklemine dahil edilmiştir.
+
+Veri Toplama Araçları
+
+Araştırma verileri “Yapay Zeka Farkındalık Anketi” ile toplanmıştır. Araştırmacılar tarafından ilgili literatür incelenerek hazırlanan anket dört bölümden oluşmaktadır. Birinci bölüm olan tanıtıcı bilgiler bölümü, öğrencilerin sosyo-demografik bilgilerini öğrenmeyi amaçlayan toplam 3 sorudan oluşmaktadır. Anketin ikinci bölümü, öğrencilerin yapay zeka kullanım durumu ve internet kullanım durumunu sorgulayan toplam 7 sorudan oluşmaktadır. Üçüncü bölüm olan anket maddeleri Likert tipte toplamda 27 sorudan oluşmaktadır. Anket maddeleri, “Kesinlikle katılmıyorum (1)”, “Katılmıyorum (2), Kararsızım (3), Katılıyorum (4) ve Kesinlikle Katılıyorum (5) ifadelerinden oluşmuştur. Dördüncü bölüm olan açık uçlu sorular bölümü öğrencilerin gelecekteki yapay zeka uygulamalarına yönelik düşüncelerini sorgulayan 3 sorudan oluşmaktadır. Anket sorularına sağlık bilimleri, biyoistatistik ve tıbbi bilişim, bilgisayar ve öğretim teknolojileri ile tıp eğitimi alanlarından toplam 7 uzman, dörtlü Likert puanlamasına dayalı olarak (1: Uygun değil; 2: Biraz uygun, revizyon gerekli; 3: Oldukça uygun, küçük değişiklikler gerekli; 4: Oldukça uygun) uzmanlık görüşü vermiştir. Anket maddelerinin çalışma amacına uygunluğu ile ilgili gerekli düzeltmeler yapılarak ankete son hali verilmiştir. Anket uygulanmadan önce, 3 Sağlık Bilimleri Fakültesi öğrencisine uygulanmış ve ön pilot çalışması gerçekleştirilmiştir.
+
+Verilerin Toplanması
+
+Veriler, Mayıs-Temmuz 2020 tarihleri arasında öğrencilerin gönüllü katılımları sağlandıktan sonra, çevrimiçi veri toplama yöntemi kullanılarak toplanmıştır. Öğrenciler, araştırmanın amacını açıklayan bilgilendirilmiş onam sayfasını kabul etmelerinin ardından anket sorularını görüntüleyebilmişlerdir. Her anket formunun doldurulma süresi yaklaşık 10 dakika sürmüştür. Verilerin toplanma süreci çevrimiçi olarak takip edilmiştir.
+
+Verilerin Değerlendirilmesi
+
+Araştırmanın amacına uygun olarak toplanan veriler araştırmacı tarafından Statistical Package for the Social Sciences (SPSS) version 26.0 (SPSS Inc, Chicago, IL, USA) (19) istatistik paket programı kullanılarak gerçekleştirilmiştir. Tanımlayıcı verilerin analizinde sayı, yüzde, ortalama, standart sapma kullanılmıştır. Kategorik değişkenler frekanslar ve yüzdeler ile tanımlanmıştır. Nitel verilerin analizinde tematik analiz yöntemi kullanılmıştır. Öğrencilerin sağlıkta yapay zeka kullanımına yönelik görüşleri ve önerileri iki araştırmacı tarafından bağımsız olarak okunmuş ve kavramsallaştırılmıştır. Ortaya çıkan kavramsal kodlar düzenlenip, veriyi açıklayan temalar saptanmıştır.
+
+Araştırmanın Etik Yönü
+
+Araştırmanın yürütülebilmesi için bilimsel araştırmanın yürütüldüğü üniversite etik kurulundan izin (Sayı No: 2020-GOKAE-0101) ve araştırmanın yapılacağı Fakülte Dekanlığı’ndan yazılı izin alınmıştır. Ayrıca, araştırmaya katılan öğrencilere çevrimiçi ortamda araştırmanın amacı hakkında bilgi verilerek bilgilendirilmiş onamları alınmıştır.
+
+Araştırmanın Sınırlılıkları
+
+Araştırma İzmir ilindeki bir üniversitenin Sağlık Bilimleri Fakültesi’nde öğrenim gören, araştırmaya katılmayı kabul eden hemşirelik, fizyoterapi ve rehabilitasyon, beslenme ve diyetetik bölümü öğrencileri ile sınırlıdır.
+
+3. Bulgular
+
+Araştırmaya katılan öğrencilerinin yaş ortalamasının 20,92±1,45 yıl ve çoğunluğunun kadın (%78,8) olduğu belirlenmiştir. Öğrencilerin %47,2’sinin (n=191) fizyoterapi ve rehabilitasyon, %44,9’unun (n=182) hemşirelik ve %7,9’unun (n=32) beslenme ve diyetetik bölümünde öğrenim görmekte olduğu belirlenmiştir. Öğrencilerin %38’i (n=154) ikinci sınıf öğrencisidir. İnternet teknolojisi kullanma durumu ortalamasının (0 hiç kullanmam, 10 yakından ilgilenirim ve kullanırım): 7,27±1,83 olduğu ve %31,1’inin (n=126) günlük internet kullanma saatinin 4 saatten fazla olduğu saptanmıştır (Tablo 1).
+
+Öğrencilerin %47,9’u (n=194) yapay zeka kavramı hakkında kısmen bilgi sahibi olduğunu ifade etmiştir. Öğrencilerin %75,6’sı (n=306) internet ortamında yapay zeka ile desteklenen programlar hakkında bilgi sahibi olduğunu belirtirken, % 55,8’i (n=226) yapay zekanın sağlıkta kullanımı hakkında kısmen bilgi sahibi olduğunu bildirmiştir. Öğrencilerin %92’si (n=372) bu bilgileri sosyal medyadan edindiğini ifade etmiştir. Çalışmamızdaki öğrencilerin %47,7’si (n=193) yapay zekanın kullanıldığı bir uygulamayı kullandığını belirtmiştir (Tablo 1).
+
+Tablo 1. Öğrencilerin Tanıtıcı Bilgilerinin Dağılımı (n=405)
+
+Değişkenler
+Sayı (n)
+Yüzde (%)
+
+Yaş ortalaması: 20,92±1,45
+
+Cinsiyet
+
+Kadın
+
+319
+
+78,8
+
+Erkek
+
+86
+
+21,2
+
+Bölüm
+
+Hemşirelik
+
+182
+
+44,9
+
+Fizyoterapi ve rehabilitasyon
+
+191
+
+47,2
+
+Beslenme ve diyetetik
+
+32
+
+7,9
+
+Sınıf
+
+Birinci sınıf
+
+115
+
+28,4
+
+İkinci sınıf
+
+154
+
+38,0
+
+Üçüncü sınıf
+
+78
+
+19,3
+
+Dördüncü sınıf
+
+58
+
+14,3
+
+İnternet teknolojisi kullanma durumu
+
+ortalaması (0 hiç kullanmam, 10 yakından
+
+ilgilenirim ve kullanırım): 7,27±1,83
+
+Günlük internet kullanım süresi
+
+30 dakika ile 1 saat arası
+
+10
+
+2,47
+
+1 saat ile 2 saat arası
+
+42
+
+10,37
+
+2 saat ile 3 saat arası
+
+110
+
+27,16
+
+3 saat ile 4 saat arası
+
+117
+
+28,89
+
+4 saatten fazla
+
+126
+
+31,11
+
+Yapay zeka kavramı hakkında bilgi sahibi olma
+
+durumu
+
+Evet
+
+192
+
+47,4
+
+Hayır
+
+19
+
+4,7
+
+Kısmen
+
+194
+
+47,9
+
+İnternet ortamında yapay zeka ile desteklenen
+
+programlar hakkında bilgi sahibi olma durumu
+
+Evet
+
+Hayır
+
+306
+
+75,56
+
+Kısmen
+
+12
+
+2,96
+
+87
+
+21,48
+
+Yapay zekanın sağlıkta kullanımı hakkında
+
+bilgi sahibi olma durumu
+
+Evet
+
+141
+
+34,8
+
+Hayır
+
+38
+
+9,4
+
+Kısmen
+
+226
+
+55,8
+
+Yapay zeka hakkında bilgi alma kaynağı
+
+(Yüzdelikler örneklem içerisinde verilmiştir)
+
+Sosyal medya
+
+372
+
+92
+
+Yazılı/Görsel basın
+
+132
+
+33
+
+Derslerden
+
+75
+
+19
+
+Arkadaşlardan/Aileden
+
+140
+
+35
+
+Araştırma
+
+4
+
+1
+
+Bilimsel etkinlik
+
+2
+
+0
+
+Yapay zekanın kullanıldığı bir uygulamayı
+
+kullanma durumu
+
+Evet
+
+193
+
+47,66
+
+Hayır
+
+87
+
+21,48
+
+Bilmiyorum
+
+125
+
+30,86
+
+Toplam
+405
+100,0
+
+Öğrencilerin yapay zeka ve sağlıkta yapay zeka kullanımına ilişkin görüşlerini içeren maddeler arasından “Mesleğime yönelik yapay zeka ile ilgili gelişmeleri takip etmek önemlidir.” (3,80±1,06) en yüksek puan almıştır. Bu maddeyi “Yapay zeka uygulamaları etik yönden de eğitilmelidir.” (3,76±1,10), “Yapay zeka uygulamaları, veriyi işleyerek bundan anlamlar ve öneriler çıkarır.” (3,75±1,05) ve “Yapay zeka sağlık alanında kullanılmalıdır.” (3,71±1,09) maddeleri izlemektedir. “Yapay zeka sistemleri ırkçı, cinsiyetçi, ayrımcı kararlar alarak toplumu olumsuz etkiler.” (2,43±1,07) maddesi en düşük puan ortalamasına sahiptir (Tablo 2). Ayrıca Tablo 2 Likert maddelere verilen her bir cevap için ısı haritasını da göstermektedir.
+
+Tablo 2. Yapay Zeka Farkındalık Anketi Madde Puan Ortalamalarının Dağılımı
+
+1
+
+2
+
+3
+
+4
+
+5
+
+Ort±SS
+
+%
+
+%
+
+%
+
+%
+
+%
+
+Madde
+
+(n)
+
+(n)
+
+(n)
+
+(n)
+
+(n)
+
+Mesleğime yönelik yapay zeka ile ilgili
+
+7
+
+5
+
+12
+
+54
+
+22
+
+3,80±1,06
+
+gelişmeleri takip etmek önemlidir.
+
+(28)
+
+(20)
+
+(48)
+
+(220)
+
+(89)
+
+Yapay zeka uygulamaları etik yönden de
+
+7
+
+5
+
+15
+
+48
+
+24
+
+3,76±1,10
+
+eğitilmelidir.
+
+(30)
+
+(21)
+
+(61)
+
+(196)
+
+(97)
+
+Yapay zeka uygulamaları, veriyi işleyerek
+
+7
+
+5
+
+10
+
+60
+
+18
+
+3,75±1,04
+
+bundan anlamlar ve öneriler çıkarır.
+
+(30)
+
+(21)
+
+(40)
+
+(243)
+
+(71)
+
+7
+
+7
+
+14
+
+51
+
+21
+
+3,71±1,09
+
+Yapay zeka sağlık alanında kullanılmalıdır.
+
+(29)
+
+(28)
+
+(58)
+
+(206)
+
+(84)
+
+Sağlık alanında yapay zeka kullanımına
+
+7
+
+7
+
+21
+
+43
+
+22
+
+3,66±1,11
+
+ilişkin gelişmeler beni heyecanlandırıyor.
+
+(28)
+
+(29)
+
+(84)
+
+(176)
+
+(88)
+
+Yapay zeka ifadesi bana robot sistemleri
+
+7
+
+8
+
+12
+
+59
+
+14
+
+3,65±1,05
+
+çağrıştırmaktadır.
+
+(29)
+
+(31)
+
+(49)
+
+(239)
+
+(57)
+
+Yapay zekanın karar destegi verme özelliği,
+
+7
+
+8
+
+21
+
+50
+
+15
+
+3,58±1,05
+
+sağlık çalışanlarına yardımcı olur.
+
+(27)
+
+(33)
+
+(84)
+
+(201)
+
+(60)
+
+Yapay zeka sistemleri, tıbbi hata yapma
+
+5
+
+8
+
+27
+
+43
+
+15
+
+3,55±1,03
+
+riskini azaltır.
+
+(22)
+
+(34)
+
+(111)
+
+(176)
+
+(62)
+
+Yapay zeka kullanarak hastalara daha iyi
+
+7
+
+6
+
+25
+
+48
+
+14
+
+3,54±1,04
+
+sağlık hizmeti sunabilirim.
+
+(29)
+
+(26)
+
+(101)
+
+(194)
+
+(55)
+
+Sağlık çalışanlarının değer sistemi
+
+8
+
+9
+
+20
+
+45
+
+17
+
+3,54±1,13
+
+(özgecilik, özerklik vb.), yapay zeka
+
+(34)
+
+(35)
+
+(83)
+
+(183)
+
+(70)
+
+sistemlerine kodlanmalıdır.
+
+Mesleğime yönelik yapay zeka uygulamaları
+
+9
+
+8
+
+21
+
+46
+
+15
+
+3,50±1,13
+
+hakkında sohbet etmek hoşuma gider.
+
+(37)
+
+(34)
+
+(86)
+
+(187)
+
+(61)
+
+Yapay zeka sistemlerinin, kendilerine
+
+7
+
+11
+
+26
+
+37
+
+19
+
+3,49±1,14
+
+öğretilmediği sürece etik anlayışları yoktur.
+
+(30)
+
+(44)
+
+(105)
+
+(150)
+
+(76)
+
+Yapay zekanın, insanların ne hissettiklerini
+
+9
+
+10
+
+25
+
+42
+
+14
+
+3,42±1,12
+
+tahmin edebilmesi mesleğimi yapmamda
+
+(36)
+
+(40)
+
+(103)
+
+(169)
+
+(57)
+
+fırsatlar sunar.
+
+Kendi kendine öğrenen yapay zeka
+8
+15
+22
+39
+17
+3,41±1,16
+
+uygulaması geliştirmek ilgimi çeker. (31) (61) (89) (157) (67)
+
+Yapay zeka uygulamaları mesleki
+
+9
+
+7
+
+27
+
+45
+
+11
+
+3,41±1,08
+
+becerilerimi zenginleştirir.
+
+(38)
+
+(30)
+
+(109)
+
+(184)
+
+(44)
+
+Yapay zekanın kullanımın artması, gelecekte
+
+9
+
+12
+
+27
+
+35
+
+17
+
+3,38±1,16
+
+iş bulmamı tehlikeye sokar.
+
+(36)
+
+(49)
+
+(111)
+
+(142)
+
+(67)
+
+Yapay zeka yaygınlaştıkça sağlık
+
+9
+
+14
+
+24
+
+37
+
+16
+
+3,36±1,18
+
+çalışanlarına olan ihtiyaç giderek azalacaktır.
+
+(38)
+
+(56)
+
+(96)
+
+(151)
+
+(64)
+
+Yapay zeka sağlıkta kullanıldığında sağlık
+
+7
+
+11
+
+32
+
+41
+
+9
+
+3,35±1,01
+
+çalışanının kendi kararlarını sorgulamasına
+
+(27)
+
+(44)
+
+(131)
+
+(168)
+
+(35)
+
+neden olur.
+
+Yapay zekanın kendi kendine öğrenmesi
+
+8
+
+14
+
+28
+
+41
+
+8
+
+3,27±1,07
+
+mesleğimi daha iyi yapabilmek için
+
+(34)
+
+(58)
+
+(112)
+
+(168)
+
+(33)
+
+kolaylaştırıcıdır.
+
+Yapay zeka desteğiyle aldığım kararlardan
+
+9
+
+15
+
+31
+
+31
+
+13
+
+3,25±1,15
+
+(tanı, bakım, tedavi vb.) yapay zeka da
+
+(38)
+
+(59)
+
+(127)
+
+(127)
+
+(54)
+
+sorumlu tutulmalıdır.
+
+Yapay zeka, insan beynine benzer şekilde
+
+9
+
+22
+
+20
+
+42
+
+6
+
+3,15±1,12
+
+hissetme, öngörme, karar verme gibi
+
+(37)
+
+(91)
+
+(79)
+
+(172)
+
+(26)
+
+özelliklere sahiptir.
+
+Yapay zeka, canlı bir organizmadan
+
+6
+
+28
+
+26
+
+33
+
+7
+
+3,08±1,06
+
+yararlanmadan, tümüyle yapay araçlar ile
+
+(24)
+
+(112)
+
+(105)
+
+(135)
+
+(29)
+
+çalışan bir teknolojidir.
+
+Yapay zekanın sağlıkta kullanımıyla
+
+9
+
+22
+
+39
+
+24 (98)
+7
+
+2,98±1,04
+
+hastaların kendi hastalıklarına yönelik bilgi
+
+(35)
+
+(89)
+
+(156)
+
+(27)
+
+edinmesi çalışma ortamında sağlık
+
+çalışanlarına zorluklar çıkarır.
+
+Yapay zeka sebebiyle ileride yapacağım
+
+11
+
+26
+
+34
+
+20 (79)
+9
+
+2,89±1,11
+
+mesleğim yok olacaktır.
+
+(44)
+
+(107)
+
+(139)
+
+(36)
+
+Yapay zeka alanındaki gelişmeler beni
+
+14
+
+25
+
+33
+
+20 (81)
+8
+
+2,82±1,14
+
+korkutuyor.
+
+(57)
+
+(102)
+
+(133)
+
+(32)
+
+Yapay zeka sistemleri, yasal bir birey olarak
+
+17
+
+32
+
+31
+
+16 (64)
+4
+
+2,57±1,06
+
+tanımlanmalıdır.
+
+(69)
+
+(130)
+
+(127)
+
+(15)
+
+Yapay zeka sistemleri ırkçı, cinsiyetçi,
+
+20
+
+35
+
+30
+
+9 (36)
+5
+
+2,43±1,07
+
+ayrımcı kararlar alarak toplumu olumsuz
+
+(83)
+
+(143)
+
+(122)
+
+(21)
+
+etkiler.
+
+1: Kesinlikle katılmıyorum, 2: Katılmıyorum, 3: Kararsızım, 4: Katılıyorum, 5: Kesinlikle Katılıyorum. Ort: ortalama; SS: standart sapma
+
+Sağlıkta yapay zeka kullanımına yönelik öğrencilerin görüşleri “Sağlıkta yapay zeka kullanımına yönelik olumlu görüşler” (n=3, %6,4), “Sağlıkta yapay zeka kullanımına yönelik olumsuz görüşler” (n=3, %6,4), “Sağlıkta yapay zeka kullanımına yönelik endişeler” (n=5, %10,6) ve “Sağlıkta yapay zeka kullanımına yönelik bilgi eksikliği” (n=36, %76,6) şeklinde gruplandırılmıştır (Tablo 3).
+
+Tablo 3. Sağlıkta Yapay Zeka Kullanımına Yönelik Öğrenci Görüşleri (n=48)*
+
+Tema
+Bazı öğrenci ifadeleri
+
+“Yapay zeka insanlığa zarar vermediği sürece
+
+Sağlıkta yapay zeka kullanımına yönelik olumlu
+
+faydalıdır.”
+
+görüşler (n=3)
+
+“Yapay zeka kullanımının nerdeyse her alanda
+
+yaygınlaşmasının, günlük hayatta çoğu işi
+
+kolaylaştıracağını ve birçok alanda olduğu gibi
+
+sağlık alanında da ilerleme kaydetmede etkili
+
+olacağını düşünüyorum.”
+
+“Yapay zekayı sevmem. Bu sürecin Dünya'ya
+
+Sağlıkta yapay zeka kullanımına yönelik
+
+çok ağır bir bedeli olacak.”
+
+olumsuz görüşler (n=3)
+
+“Kendi doğal zekamızı kullanmalıyız. Yapay
+
+zekadan Dünyaya, insanlara hayır gelmez.”
+
+“Yapay zeka sağlık çalışanların çalışma
+
+Sağlıkta yapay zeka kullanımına yönelik
+
+alanlarını sınırlandırıp onları işsiz bırakacaktır.”
+
+endişeler (n=5)
+
+“Her ne kadar kullanışlı da olsa insan hayatının
+
+bu kadar teknolojiye bağımlı hale çevrilmesi ve
+
+kişisel bilgilerin teknoloji sayesinde kolayca elde
+
+edilebilir duruma gelmesi vs. gibi ilerlemenin
+
+getirdiği olumsuz sonuçlarla karşılaşılabileceği
+
+konusunda endişeli olduğumu belirtmek isterim.”
+
+“4. Sınıfta yapay zekayı kaliteli kullanma ve
+
+Sağlıkta yapay zeka kullanımına yönelik bilgi
+
+doğru fayda sağlama ile ilgili eğitim verilmelidir
+
+eksikliği (n=36)
+
+bize”
+
+*Açık uçlu soruya yanıt veren öğrenci sayısı üzerinden hesaplanmıştır.
+
+Öğrencilerin sağlıkta yapay zeka kullanımına yönelik uygulama önerilerinin yer aldığı bulgular Tablo 4’de verilmiştir. Öğrencilerin vermiş olduğu öneriler “Tıbbi hataların önlenmesine yönelik uygulamalar” (n=4, %4,6), “Klinik karar vermeyi kolaylaştıracak uygulamalar” (n=23, %26,4), “Hastaların hislerini ve düşüncelerini anlamaya yardımcı olabilecek uygulamalar” (n=3, %3,4), “Hasta takip uygulamaları” (n=7, %8,0), “Hastaların kullanımına yönelik hatırlatıcı uygulamaları” (n=13, %14,9), “Sağlık profesyonellerinin iş yükünü azaltmaya yardımcı uygulamalar” (n=21, %21,4) ve “Robotik uygulamalar” (n=16, %18,4) olarak 7 grupta toplanmıştır.
+
+Tablo 4. Öğrencilerin sağlıkta yapay zeka kullanımına yönelik uygulama önerileri (n=87)*
+
+Öneri
+Sayı
+Yüzde (%)
+
+Tıbbi hataların önlenmesine yönelik uygulamalar
+4
+4,6
+
+Klinik karar vermeyi kolaylaştıracak uygulamalar
+23
+26,4
+
+Hastaların hislerini ve düşüncelerini anlamaya yardımcı olabilecek uygulamalar 3
+3,4
+
+Hasta takip uygulamaları
+7
+8,0
+
+Hastaların kullanımına yönelik hatırlatıcı uygulamaları
+13
+14,9
+
+Sağlık profesyonellerinin iş yükünü azaltmaya yardımcı uygulamalar
+21
+24,1
+
+Robotik uygulamalar
+16
+18,4
+
+*Açık uçlu soruya yanıt veren öğrenci sayısı üzerinden hesaplanmıştır.
+
+4. Tartışma ve Sonuç
+
+Yapay zekanın günlük hayatımıza her geçen gün daha fazla dahil olduğu gibi, sağlık alanında da bu artış paralel bir eğilim göstermektedir. Yapay zeka ile desteklenen sağlık hizmetleri teknolojilerdeki bu artış nedeniyle, sağlık profesyonellerinin bu teknolojileri uygun şekilde kullanmaları ve bunların hasta bakımı, sağlık sistemi ve toplum üzerindeki etkilerine aşina olmaları gerekmektedir [20]. Bu çalışmada sağlık bilimleri fakültesi öğrencilerinin sağlıkta yapay zeka ile ilgili görüşleri incelenmiştir.
+
+Yapay zeka teknolojisi günlük hayatımızda kullandığımız internet teknolojilerine her geçen gün daha fazla dahil olmaktadır. Araştırmamızdaki öğrencilerin çoğunluğunun (%75,6) internet ortamında kullanılan bazı programların yapay zeka ile desteklendiğini bilmektedir ve %47,7’si yapay zekanın teknolojisinin kullanıldığı bir uygulamayı kullandığını belirtmiştir. Özellikle üniversite öğrencileri vakitlerinin önemli bir kısmını internette geçirmektedirler. Türkiye İstatistik Kurumu (TÜİK)’nun 2020 yılı verilerine göre Türkiye’de 16-74 yaş grubundaki bireylerde internet kullanım oranı %79,0’dur [21]. Nitekim araştırmamızda yer alan öğrencilerin %31,1’inin günlük internet kullanma süresinin 4 saat ve üzeri saat olduğu belirlenmiştir. Bu sonuçla benzer şekilde, Öcal ve arkadaşlarının tıp fakültesi öğrencilerinin tıpta yapay zeka ile ilgili düşüncelerini incelediği çalışmasında öğrencilerin günlük ortalama internet kullanma süresinin 3,56±1,74 saat olduğunu bulmuştur [22]. Öğrencilerin internet kullanım alışkanlıkları benzerlik gösterdiği söylenebilir.
+
+Araştırmamızdaki öğrencilerin %47,4’ü yapay zeka kavramı hakkında bilgi sahibi olduğunu ifade ederken, %34,8’i yapay zekanın sağlıkta kullanımı hakkında bilgi sahibi olduğunu bildirmiştir. Öğrencilerin büyük çoğunluğu (%92’si) bu bilgileri sosyal medyadan edindiğini ifade etmiştir. Benzer şekilde üniversite öğrencilerinin yapay zeka konusunda algı ve görüşlerini inceleyen diğer çalışmalarda, öğrencilerin yapay zeka kavramı hakkında bilgiyi sosyal medya yolu ile edindiği bulunmuştuR [22,23]. Bu durum yapay zekanın son yıllarda pek çok alana daha yoğun bir şekilde girmiş olmasıyla medyada daha geniş yer bulmasından kaynaklanıyor olabileceği şeklinde yorumlanabilir. Çalışmamızdaki öğrencilerin çoğunluğu sağlık alanında yapay zeka ile ilgili gelişmelerden heyecan duyduklarını ve kendi mesleklerine yönelik yapay zeka ile ilgili gelişmeleri takip etmenin önemli olduğunu düşünmektedir. Öğrencilerin meslekleri ile ilgili yapay zeka gelişmelerine ilgi duymasının da bu sonucu etkilemiş olabileceği düşünülmektedir.
+
+Çalışmamızda yer alan sağlık bilimleri öğrencilerinin yapay zeka uygulamalarının mesleki becerilerini zenginleştireceği ve yapay zeka kullanarak hastalara daha iyi sağlık hizmeti sunabileceğine ilişkin görüşleri öne çıkmıştır. Ayrıca öğrencilerin çoğunluğu, yapay zekanın karar desteği verme, insanların ne hissettiklerini tahmin edebilme ve kendi kendine öğrenme özelliklerinin mesleğini uygularken kolaylık sağlayacağını düşünmektedir. Literatürde ilgili çalışmalar incelendiğinde, tıp fakültesi öğrencilerinin hekimlik kariyerlerinde yapay zekayı kullanmak istedikleri ve sağlıkta yapay zeka uygulamalarının mesleğini uygularken kolaylık sağlayacağına yönelik görüş sundukları görülmüştür [22,24]. Yapay zeka teknolojileri ilk olarak genç bireyler tarafından kabul görmektedir. Bu durum genç bireylerin teknoloji kullanımına aşina olmaları ile ilişkilendirilmektedir [3]. Çalışmamızda da öğrencilerin çalışma ortamlarında yapay zeka kullanılmasına yönelik istekli oldukları görülmektedir. Geleceğin sağlık profesyonellerinin yapay zeka teknolojisi kullanımına yönelik olumlu tutumları sağlık alanında bu teknolojinin şekillenmesine etki edeceği düşünülmektedir.
+
+Sağlıkta yapay zeka uygulamaları tanı koymada ya da tedavi planlamada tıbbi hatalar sorununu büyük ölçüde çözmek ve verimliliği artırmak için kullanılan malpraktis oranını azaltıcı rolü olan imkanlar sunabilmektedir [10]. Araştırmamızdaki öğrencilerin çoğunluğu, yapay zeka sistemlerinin tıbbi hata yapma riskini azalttığı yönünde görüş bildirmiştir. Yapay zeka teknolojisinin klinik uygulamadaki hataların sayısını azaltabileceği öngörülse de; tanısal ya da karar verici yapay zeka araçlarının etkisinin, hasta sonuçları üzerindeki etkisiyle değerlendirilmesini gerekmektedir. Yapay zeka uygulamaları sonucu oluşabilecek hatalı tıbbi uygulamaların ve bunun getireceği sonuçlarının sorumlusunun kim olacağına ilişkin etik boyut tartışmaları sağlıkta yapay zeka kullanımına yönelik önemli tartışma konularından biridir [4,5,8,9]. Nitekim çalışmamızdaki öğrencilerin çoğunluğu yapay zeka sistemlerinin, kendilerine öğretilmediği sürece etik anlayışlarının olmadığı görüşündedir. Kanada’da tıp fakültesi öğrencileri ile yapılan bir çalışmada, katılımcı öğrencilerin büyük çoğunluğu yapay zekanın yeni etik zorluklar ortaya çıkaracağı görüşünü bildirmiştir [25]. Geleceğin sağlık profesyonelleri olarak, öğrencilerinin teknolojik gelişmeler yoluyla hassas ve örselenebilir popülasyonları korumak için hasta savunuculuğu rollerini ön planda tutmaları gerekecektir [12]. Bu nedenle tıp ve sağlık bilimleri öğrencilerinin etik sorunları nasıl yönetileceğine dair teorik eğitim ve vaka örneklerine içeren müfredat planlamaları, öğrencilerin yapay zeka teknolojinin getirebileceği potansiyel etik sorunların farkında olmalarını sağlayabilir.
+
+Araştırmamızdaki öğrencilerin çoğunluğu, yapay zekanın kullanımın artıyor olmasının gelecekte sağlık çalışanlarına olan ihtiyacı azaltacağına ve bu durumun iş bulma kaygısı yaşamasına neden olacağını düşünmektedir. Anketin açık uçlu sorular bölümüne verilen öğrenci yanıtlarının tematik analizi, öğrencilerin sağlıkta yapay zeka kullanımına ilişkin olumlu ve olumsuz yönde farklı düşüncelere sahip olduğunu, gelecekteki uygulamalara yönelik endişeler taşıdıklarını göstermiştir. Literatürde, tıp ve sağlık bilimleri öğrencilerin de bu endişeleri taşıdığı bulunmuştur [22,24–26]. Son dönemde robotlar yüzünden insanların işlerini kaybedecek olması düşüncesi yapay zeka teknolojisini hakkında en büyük endişelerden biri olarak görülmektedir. Robotların iş hayatına girmesiyle işsizliğin artacağı, üretim sektöründeki otomasyonun işi insanlardan daha pratik yapabileceği yönünde öngörüler vardır [26]. Nitekim, araştırmamızda yer alan öğrencilerin çoğunluğu “Yapay zeka ifadesi bana robot sistemleri çağrıştırmaktadır” ifadesine katılmıştır. Bu bulgular, sağlık bilimleri fakültesi öğrencilerini gelecekteki yapay zeka uygulamaları ve sağlıkta kullanımı konusunda farkındalıklarını arttırma noktasında eğitim alabilmelerini sağlamak için mevcut müfredat öğelerinin gözden geçirilmesinin önemini doğrulamaktadır [23].
+
+Araştırmamızda yer alan öğrenciler, sağlıkta yapay zeka kullanımına yönelik bazı uygulama önerilerinde bulunmuşlardır. Öğrencilerin vermiş olduğu öneriler; tıbbi hataların önlenmesine yönelik uygulamalar, klinik karar vermeyi kolaylaştıracak uygulamalar, hastaların hislerini ve düşüncelerini anlamaya yardımcı olabilecek uygulamalar, hasta takip uygulamaları, hastaların kullanımına yönelik hatırlatıcı uygulamalar, sağlık profesyonellerinin iş yükünü azaltmaya yardımcı uygulamalar ve robotik uygulamalar olarak gruplandırılmıştır. Yapay zekanın geliştirilmesinde özellikle tıbbi hataların önüne geçmek için çalışamalar bulunmaktadır [27–29]. Klinik karar desteği [30,31] ve hasta takip uygulamaları [32] da yapay zekanın odaklandığı alanlar arasındadır. Geleceğin sağlık profesyonellerinin üstlendikleri yeni rolleri yerine getirebilmeleri için yenilikçi ve girişimci bakış açısına sahip olmaları önemlidir.
+
+Araştırmamızda yer alan öğrenciler, kendi kendine öğrenen yapay zeka uygulaması geliştirmeye ilgisi olduğu yönünde görüş bildirmiştir. Öğrencilerin görüşleri gelecekteki sağlık hizmetlerinde kullanılacak yapay zeka araçlarının tasarımına ve uygulanmasına yön verebilir. Öğrencilerin bu potansiyelini kullanabilmesi için eğitimcilere önemli görevler düşmektedir. Yapay zeka odaklı ders içeriklerini öğretmenin donanımlı eğitimciler gerektirdiği göz önünde bulundurulması gereken bir diğer noktadır. Bu nedenle, eğitimcilerin de yapay zeka ve sağlıkta yapay konusunda farkındalık ya da kendilerini yeterli hissetmelerine dair çalışmaların yapılmasına gereksinim vardır.
+
+Sonuç
+
+Yapay zekanın, tanı, tedavi, bakım, araştırma ve eğitim dahil olmak üzere sağlık hizmetinin çeşitli alanlarını etkilemesi öngörülmektedir. Sağlık bilimleri fakültesi öğrencilerinin sağlıkta yapay zeka hakkındaki görüşlerini inceleyen bu araştırma sonucunda, sağlık bilimleri fakültesi öğrencilerinin yapay zeka ve sağlıkta yapay zeka uygulamalarının ve bu uygulamaların gelecekte kendi mesleklerini etkileyebilecek dinamiklerin farkında olduğu bulunmuştur. Yapay zeka destekli teknolojiler sağlık hizmetlerine giderek daha fazla entegre edildiğinden, yüksek kaliteli hasta bakımı sunabilen yetkin sağlık profesyonelleri yetiştirmeye devam etmek için sağlık bilimleri eğitim programına uyum sağlamasına gereksinim vardır. Bu sayede öğrencilerin teknoloji kullanma yeterliklerine katkı sağlanabilir. Gelecekte karşılaşacakları yapay zeka teknolojilerinin klinik ortamda etkin kullanımına
+
+yönelik hazır bulunuşlukları arttırılarak, daha etkin hasta bakımına katkıda bulunmalarına fırsatlar yaratılmalıdır. Yapay zekanın gelecekteki sağlık hizmeti üzerindeki olumlu ya da olumsuz araştırmak için ülkemizde konu ile ilgili daha fazla araştırma yapılmalıdır. Sağlık bilimleri alanında öğrenim gören öğrencilerin yapay zeka konusundaki görüş ve öngörülerinin alınması bu çalışmalara katkı sağlayabilir. Öğrencilerin eğitimde yapay zeka destekli teknolojileri kullanmasına fırsatlar sunularak öğrenci merkezli yapay zeka teknolojilerinin etkinliği sınanabilir.
+
+Teşekkür
+
+Araştırmaya katılan tüm öğrencilerimize teşekkür ederiz. Veri toplama aracının geliştirilmesinde destek veren tüm uzmanlarımıza teşekkür ederiz.
+
+Kaynakça
+
+[1] McCarthy J. What is Artificial Intelligence? [Internet]. 2007 [cited 2020 May 5]. Available from: http://www-
+
+formal.stanford.edu/jmc/whatisai/
+
+[2] Rajkomar A, Dean J, Kohane I. Machine Learning in Medicine. N Engl J Med [Internet]. 2019 Apr 3 [cited 2020
+
+Dec 29]; Available from: https://www.nejm.org/doi/10.1056/NEJMra1814259
+
+[3] Sucu İ. Yapay Zekanın Toplum Üzerindeki Etkisi ve Yapay Zeka (A.I.) Filmi Bağlamında Yapay Zekaya Bakış.
+
+Uluslar Kitapları Ve Eğitim Materyalleri Derg. 2019 Dec 16;2(2):203–15.
+
+[4] Yu K-H, Beam AL, Kohane IS. Artificial intelligence in healthcare. Nat Biomed Eng. 2018 Oct;2(10):719–31.
+
+[5] Reddy S, Fox J, Purohit MP. Artificial intelligence-enabled healthcare delivery. J R Soc Med. 2019
+
+Jan;112(1):22–8.
+
+[6] Baker A, Perov Y, Middleton K, Baxter J, Mullarkey D, Sangar D, et al. A Comparison of Artificial Intelligence
+
+and Human Doctors for the Purpose of Triage and Diagnosis. Front Artif Intell. 2020;3:543405.
+
+[7] Zhou L-Q, Wang J-Y, Yu S-Y, Wu G-G, Wei Q, Deng Y-B, et al. Artificial intelligence in medical imaging of the
+
+liver. World J Gastroenterol. 2019 Feb 14;25(6):672–82.
+
+[8] Jiang F, Jiang Y, Zhi H, Dong Y, Li H, Ma S, et al. Artificial intelligence in healthcare: past, present and future.
+
+Stroke Vasc Neurol. 2017 Dec;2(4):230–43.
+
+[9] Maddox TM, Rumsfeld JS, Payne PRO. Questions for Artificial Intelligence in Health Care. JAMA. 2019 Jan
+
+1;321(1):31–2.
+
+[10] Çalişkan SA, Demı̇r K, Karaca O. Sağlık Çalışanları Yapay Zekaya Hazır Mı? Are Healthcare Workers Ready
+
+for Artificial Intelligence? Sağlık Bilim Yapay Zeka Derg J Artif Intell Health Sci ISSN2757-9646. 2021 Apr 15;1(1):35–35.
+
+[11] Abhinav GVKS, Subrahmanyam SN. Artificial Intelligence in Healthcare. J Drug Deliv Ther. 2019 Oct 15;9(5-
+
+s):164–6.
+
+[12] Topol E. The Topol Review: Preparing the healthcare workforce to deliver the digital future [Internet]. National
+
+Health Service; 2017 [cited 2021 Mar 1]. Available from: https://topol.hee.nhs.uk/wp-content/uploads/HEE-Topol-Review-2019.pdf
+
+[13] Reznick R, Harris K, Horsley T, Sheikh Hassani M. Task Force Report on Artificial Intelligence and Emerging
+
+Digital Technologies [Internet]. Royal College of Physicians and Surgeons of Canada; 2020 [cited 2021 Feb 2]. Available from: https://www.royalcollege.ca/rcsite/health-policy/initiatives/ai-task-force-e
+
+[14] United States Agency for International Development. Artificial Intelligence in Global Health: Defining a
+
+Collective Path Forward [Internet]. 2019 Apr [cited 2021 Mar 3]. Available from: https://www.usaid.gov/cii/ai-in-global-health
+
+[15] Ngo B, Nguyen D, vanSonnenberg E. Artificial Intelligence: Has Its Time Come for Inclusion in Medical
+
+School Education? Maybe…Maybe Not. MedEdPublish [Internet]. 2021 May 16 [cited 2021 May 16];10. Available from: https://www.mededpublish.org/manuscripts/3811
+
+[16] Fan KY, Hu R, Singla R. Introductory machine learning for medical students: A pilot. Med Educ.
+
+2020;54(11):1042–3.
+
+[17] Yun D, Xiang Y, Liu Z, Lin D, Zhao L, Guo C, et al. Attitudes towards medical artificial intelligence talent
+
+cultivation: an online survey study. Ann Transl Med. 2020 Jun;8(11).
+
+[18] dos Santos DP, Giese D, Brodehl S, Chon SH, Staab W, Kleinert R, et al. Medical students’ attitude towards
+
+artificial intelligence: a multicentre survey. Eur Radiol. 2019 Apr;29(4):1640–6.
+
+[19] IBM. IBM SPSS Statistics for Windows, Version 26.0. Armonk, NY: IBM Corp; 2019.
+
+[20] Grzeska A, Ali S, Szmuda T, Słoniewski P. Objective Outcomes Evaluation of Innovative Digital Health
+
+Curricula. Comment on “Undergraduate Medical Competencies in Digital Health and Curricular Module Development: Mixed Methods Study.” J Med Internet Res. 2021 May 28;23(5):e26034.
+
+[21] 15. TİK (TUİK). Hanehalkı Bilişim Teknolojileri Kullanım Araştırması [Internet]. [cited 2021 Jan 1]. Available
+
+from: https://data.tuik.gov.tr/Bulten/Index?p=Hanehalki-Bilisim-Teknolojileri-(BT)-Kullanim-Arastirmasi-2020-33679
+
+[22] Öcal EE, Atay E, Önsüz MF, Algin F, Çokyı̇ğı̇t FK, Kilinç S, et al. Tıp Fakültesi Öğrencilerinin Tıpta Yapay
+
+Zeka ile İlgili Düşünceleri. Türk Tıp Öğrencileri Araşt Derg. 2020 May 12;2(1):9–16.
+
+[23] Chao P-J, Hsu T-H, Liu T-P, Cheng Y-H. Knowledge of and Competence in Artificial Intelligence:
+
+Perspectives of Vietnamese Digital-Native Students. IEEE Access. 2021;9:75751–60.
+
+[24] Abid S, Awan B, Ismail T, Sarwar N, Sarwar G, Tariq M, et al. Artificial Intelligence: Medical Student’s Attitude
+
+in Distric Peshawar Pakistan. Pak J Public Health. 2019 Jul 13;9(1):19–21.
+
+[25] Mehta N, Harish V, Bilimoria K, Morgado F, Ginsburg S, Law M, et al. Knowledge and Attitudes on Artificial
+
+Intelligence in Healthcare: A Provincial Survey Study of Medical Students. MedEdPublish. 2021 Mar 25;10.
+
+[26] Doğaner A. The Approaches and Expectations of The Health Scıences Students Towards Artificial
+
+Intelligence. Karya J Health Sci. 2021 Apr 30;2(1):5–11.
+
+[27] Miller DD, Brown EW. Artificial Intelligence in Medical Practice: The Question to the Answer? Am J Med.
+
+2018 Feb 1;131(2):129–33.
+
+[28] Challen R, Denny J, Pitt M, Gompels L, Edwards T, Tsaneva-Atanasova K. Artificial intelligence, bias and
+
+clinical safety. BMJ Qual Saf. 2019 Mar 1;28(3):231–7.
+
+[29] Corny J, Rajkumar A, Martin O, Dode X, Lajonchère J-P, Billuart O, et al. A machine learning–based clinical
+
+decision support system to identify prescriptions with a high risk of medication error. J Am Med Inform Assoc. 2020 Nov 1;27(11):1688–94.
+
+[30] Buchlak QD, Esmaili N, Leveque J-C, Farrokhi F, Bennett C, Piccardi M, et al. Machine learning applications
+
+to clinical decision support in neurosurgery: an artificial intelligence augmented systematic review. Neurosurg Rev. 2020 Oct 1;43(5):1235–53.
+
+[31] Shortliffe EH, Sepúlveda MJ. Clinical Decision Support in the Era of Artificial Intelligence. JAMA. 2018 Dec
+
+4;320(21):2199–200.
+
+[32] Kobayashi N, Shiga T, Ikumi S, Watanabe K, Murakami H, Yamauchi M. Semi-automated tracking of pain in
+
+critical care patients using artificial intelligence: a retrospective observational study. Sci Rep. 2021 Mar 4;11(1):5229.
