@@ -2,6 +2,7 @@ import runpy
 from pathlib import Path
 
 from trchunk.core import Document
+from trchunk.data.dataset import load_documents, load_questions
 
 SCRIPT = Path(__file__).parent.parent / "scripts" / "make_splits.py"
 functions = runpy.run_path(str(SCRIPT))
@@ -75,3 +76,33 @@ def test_check_finds_errors():
     assert any("g1 grubunun" in e for e in errors)
     assert any("hiçbir kümede değil" in e for e in errors)
     assert any("test kümesinde hiç yapisal" in e for e in errors)
+
+
+def test_source_of_long_names():
+    # Çok parçalı belge adları ve farklı adla başlayan aynı kurum belgeleri
+    source_of = functions["source_of"]
+    assert source_of("WEB-TPD-OKB") == source_of("WEB-TPD-SOSYALFOBI")
+    assert source_of("MTSK") == source_of("MEB-ACIKOGRETIM")
+    assert source_of("WEB-AWS-SINIRAGI") != source_of("WEB-TPD-OKB")
+
+
+def test_check_finds_source_error():
+    documents = make_documents()
+    questions = make_questions(documents)
+    splits = split_units(make_units(documents, questions))
+    # DOGUS-B'yi bilerek başka kümeye taşıyoruz
+    first = split_of(splits, "DOGUS-B")
+    other = "test" if first != "test" else "train"
+    splits[first].remove("DOGUS-B")
+    splits[other].append("DOGUS-B")
+    errors = check_splits(splits, documents, questions)
+    assert any("Doğuş Üniversitesi belgeleri farklı kümelerde" in e for e in errors)
+
+
+def test_real_data_sources_together():
+    documents = load_documents()
+    questions = load_questions()
+    splits = split_units(make_units(documents, questions))
+    assert check_splits(splits, documents, questions) == []
+    assert split_of(splits, "WEB-TPD-OKB") == split_of(splits, "WEB-TPD-SOSYALFOBI")
+    assert split_of(splits, "MTSK") == split_of(splits, "MEB-ACIKOGRETIM")

@@ -13,13 +13,22 @@ from trchunk.data.dataset import CATEGORIES, load_documents, load_questions
 SEED = 42
 SPLITS = ["train", "validation", "test"]
 RATIOS = {"train": 0.6, "validation": 0.2, "test": 0.2}
-SAME_SOURCE = ["DOGUS", "SB", "YOK", "ADALET"]
+# Aynı kurumdan gelen belgeler (belge adının başına göre). MTSK da Millî Eğitim Bakanlığı yönetmeliği.
+SAME_SOURCE = {
+    "DOGUS-": "Doğuş Üniversitesi",
+    "SB-": "Sağlık Bakanlığı",
+    "YOK-": "YÖK",
+    "ADALET-": "Adalet Bakanlığı",
+    "WEB-TPD-": "Türkiye Psikiyatri Derneği",
+    "MEB-": "Millî Eğitim Bakanlığı",
+    "MTSK": "Millî Eğitim Bakanlığı",
+}
 
 
 def source_of(doc_id):
-    prefix = doc_id.split("-")[0]
-    if prefix in SAME_SOURCE:
-        return prefix
+    for prefix, source in SAME_SOURCE.items():
+        if doc_id.startswith(prefix):
+            return source
     return doc_id
 
 
@@ -101,6 +110,14 @@ def check_splits(splits, documents, questions):
         if group in split_of_group and split_of_group[group] != name:
             errors.append(f"{group} grubunun soruları farklı kümelerde")
         split_of_group[group] = name
+
+    # Aynı kurumun belgeleri de aynı kümede olmalı
+    split_of_source = {}
+    for doc_id, name in split_of.items():
+        source = source_of(doc_id)
+        if source in split_of_source and split_of_source[source] != name:
+            errors.append(f"{source} belgeleri farklı kümelerde")
+        split_of_source[source] = name
 
     category_of = {doc.doc_id: doc.category for doc in documents}
     for name in SPLITS:
