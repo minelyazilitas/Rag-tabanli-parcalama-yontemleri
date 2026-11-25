@@ -27,6 +27,8 @@ ORDINAL_NOUNS = (
 END = re.compile(r"[.!?…]+[\"'”’)\]]*")
 ROMAN = re.compile(r"[IVXLC]+")
 NUMBER = re.compile(r"\d+(?:\.\d+)*")  # 25, 0.836, 4.2.3 gibi
+SECTION_NUMBER = re.compile(r"[1-9]\d?(?:\.[1-9]\d?)+")  # 7.11, 4.2.3 gibi bölüm numaraları
+SECTION_REFERENCE = re.compile(r"(başlı|madde|bölüm|kısm)")  # başlığı, maddesi, bölümünde
 DOTTED = re.compile(r"(?:\w\.)+\w")  # T.C, A.Ş, M.Ö, B.4 gibi
 LIST_ITEM = re.compile(r"[a-zçğıöşü]{1,2}\)")  # a), ç), aa) gibi madde işaretleri
 # Satır başında madde, fıkra, bent ya da liste işareti
@@ -143,9 +145,15 @@ def is_sentence_end(text, start, end):
         # Sıra sayısından sonra gelen tipik kelime (12. Sınıf, 3. Bölümde, 2. Dünya Savaşı)
         if is_ordinal_noun(words[0]):
             return False
-        # Noktalı bölüm numarasından sonra büyük harfli başlık (7.11. ENGELİ OLAN ADAYLAR)
-        if "." in word and len(words) >= 2 and words[0].isupper() and words[1].isupper():
-            return False
+        # Bölüm numarasına atıf (7.11. ENGELİ OLAN ADAYLAR başlığı).
+        # Sayı bölüm numarası biçiminde olmalı (0.836 gibi ondalıklar olmaz) ve
+        # büyük harfli başlıktan sonra "başlığı", "maddesi", "bölümü" gibi bir kelime gelmeli.
+        if SECTION_NUMBER.fullmatch(word):
+            caps = 0
+            while caps < len(words) and words[caps].isupper():
+                caps += 1
+            if caps >= 2 and caps < len(words) and SECTION_REFERENCE.match(words[caps].replace("İ", "i").lower()):
+                return False
         # Diğerleri sayıyla biten cümle (Başvuru sayısı 25. Sonuçlar açıklandı.)
         return True
     # İçinde nokta olan kısaltmalar (T.C. Kimlik, A.Ş. tarafından)

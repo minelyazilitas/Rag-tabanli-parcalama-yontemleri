@@ -213,6 +213,10 @@ CASES = [
     'Öğrenci sayısı 25. |Sınıf temsilcisi seçildi.',
     'Formunun “25. TYT SOSYAL BİLİMLER TESTİ” alanını doldurun.',
     'Çivi yazısı günümüzden yak. 5. Bin yıl önce icat edilmiştir.',
+    # Ondalık değerden sonra büyük harfli kısaltma, gerçek bölüm atfı ise korunmalı
+    'Elde edilen sonuç 0.836. |ÖSYM YKS sonuçlarını açıkladı.',
+    'Elde edilen sonuç 4.2. |YKS ÖSYM puanları açıklandı.',
+    'Adaylar 7.11. ENGELİ/SAĞLIK SORUNU OLAN ADAYLAR başlığına bakmalıdır.',
 ]
 
 
