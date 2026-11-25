@@ -70,11 +70,18 @@ tek başlarına başlık sayılmaz. Metinsiz `1.1.1` gibi bir alt bölüm numara
 eşleşen `1.1` üst başlığı varsa tanınır. `TYT`, `SAY`, `GÜNÜ` gibi kısa, tek
 kelimelik büyük harfli hücreler açık başlık işareti olmadan başlık sayılmaz;
 `Öz` ve `Amaç` gibi bilinen bölüm adları korunur.
+`2 YIL`, `1 SERVİS`, `20 İŞ GÜNÜ` gibi sayı ve birimden oluşan hücreler de
+başlık değildir; açık `# 2 YIL` başlığı veya `6502 SAYILI ... KANUN` adı korunur.
 
 Tablo tanıma `|` veya sekmeyle ayrılmış satırları destekler. Ayrıca PDF'ten
 hücreleri ayrı satırlara dökülmüş metinde `Tablo`, `Çizelge` veya `Table` başlığı
 ardından en az dört hücre/satır ve iki sayısal değer görülürse tablo bloğu
 oluşturur. Tablo atfı veya yalnız tablo başlığı yeterli değildir. Bu sezgi
+`Tablo` etiketi taşımayan mevzuat eklerinde de ürün ve garanti/servis sütun
+başlıkları birlikte bulunduğunda, aynı sayısal kanıt koşuluyla çalışır. Yeni
+yönetmelik başlangıcı tabloyu sonlandırır; aynı yönetmeliğin tekrarlanan PDF
+altbilgisi kaynakta kalır.
+Bu sezgi
 sütunları yeniden kurmaz, sayısal kanıtı olmayan tabloları kaçırabilir ve uzun
 gövde hücreleri nedeniyle bir tabloyu birden çok bloğa ayırabilir. Dolayısıyla
 `table` sayısı benzersiz PDF tablo sayısı değildir; PDF görüntülerinden tablo/OCR

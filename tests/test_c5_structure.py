@@ -145,6 +145,14 @@ def test_pdf_filigrani_embedding_baslik_butcesini_tuketmez():
     assert all(set(c.metadata["heading_path"]) <= {"1. GİRİŞ"} for c in chunks)
 
 
+@pytest.mark.parametrize("include_heading", [False, True])
+def test_sayi_birim_hucreleri_c5_baslik_baglamina_sizmaz(include_heading):
+    doc = Document("birimli-hucre", "# GARANTİ\nÜrün A\n2 YIL\n1 SERVİS\n\nÜrün B\n10 YIL\n30 SERVİS\n")
+    chunks = make_chunker(chunk_size=8, overlap=0, include_heading_in_embedding=include_heading).chunk(doc)
+    assert_chunks(doc, chunks, 8, word_count)
+    assert all(c.metadata["heading_path"] == ["# GARANTİ"] for c in chunks)
+
+
 def test_disaridan_cumle_bolucu_kullanilir_ve_hatasi_reddedilir():
     seen = []
 

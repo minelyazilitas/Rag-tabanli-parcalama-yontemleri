@@ -68,3 +68,35 @@ koordinatları kaybolmuştur. Tam tablo yapısını geri kurmak için PDF yerle�
 gerekir. Sayısal kanıt içermeyen tablolar kaçabilir; uzun metin hücreleri bir
 tabloyu bölebilir. Metinler yeniden çıkarılmadı veya temizlenmedi, belge ve
 soru kanıt konumları değiştirilmedi.
+
+## PR #120 sonrası birimli hücre kontrolü
+
+25 Kasım 2026, karşılaştırma tabanı `2a3d3a3`. PR #120 incelemesinde TKHK-6502
+belgesindeki `2 YIL`, `1 SERVİS` gibi sayı/birim hücrelerinin hâlâ başlık
+olduğu bildirildi. Tam satır sayı ve süre/servis/adet biriminden oluşuyorsa
+başlık olarak alınmıyor; açık başlık işaretleri ve sayıyla başlayan kanun
+adları korunuyor. Birimli hücreler tablo için sayısal kanıt da sayılıyor.
+
+Belgedeki iki ürün listesi `Tablo` etiketi içermiyor. Ürün sütunu ile yakınındaki
+garanti/servis sütun başlıklarının birlikte bulunması tablo adayı oluşturuyor;
+en az dört satır ve iki sayısal/birimli değer koşulu yine zorunlu. Gövde
+cümlesinde garanti süresine atıf bu koşulu sağlamıyor. Ürünlerin hiyerarşik
+kodları bu bağlamda bölüm başlığına dönüşmüyor. Yeni bir yönetmelik/tebliğ
+başlığı tabloyu kapatırken aynı yönetmeliğin tekrarlanan sayfa altbilgileri
+metinden silinmiyor.
+
+| Ölçüm | PR #120 sonrası | Ek düzeltme sonrası |
+|---|---:|---:|
+| TKHK-6502 başlık | 1414 | 323 |
+| TKHK-6502 tablo bloğu | 0 | 2 |
+| OSYM-YKS başlık | 215 | 215 |
+| OSYM-YKS tablo bloğu | 78 | 78 |
+| 60 belgede toplam tablo bloğu | 112 | 114 |
+
+185 test ve Ruff geçti. C5, önbellekteki BAAI/bge-m3 tokenizer'ı ile aynı
+60 belge ve 120 koşulda yeniden doğrulandı (512 token, %10 overlap, başlık
+ekleme kapalı/açık). Kaynak konumları ve madde bütünlüğü kontrolleri başarılı.
+Yerel güncel istatistikler, önce/sonra karşılaştırması ve C5 kontrol kaydı
+`results/structure_quantity_fix/` klasöründedir. Bu sayılar tanınan blok
+sayılarıdır; bütün başlıkların doğruluğu veya genel tablo tespit başarısı
+olarak yorumlanmamalıdır.

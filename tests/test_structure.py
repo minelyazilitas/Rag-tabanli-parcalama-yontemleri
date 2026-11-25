@@ -275,6 +275,66 @@ def test_kisa_buyuk_harfli_hucre_tek_basina_baslik_degil(value):
     assert parse(f"# {value}").children[0].kind == "heading"
 
 
+@pytest.mark.parametrize("value", ["2 YIL", "1 SERVİS", "30 SERVIS", "7 yıl", "20 İŞ GÜNÜ", "3 ADET", "2,5 SAAT"])
+def test_sayi_ve_birim_iceren_hucre_baslik_degil(value):
+    text = f"1. GİRİŞ\nAçıklama.\n\n{value}\n\n2. SONUÇ\nSon metin."
+    root = parse(text)
+    assert [n.label for n in root.children] == ["1. GİRİŞ", "2. SONUÇ"]
+    assert_source_tree(text, root)
+
+
+def test_birim_kurali_acik_basliklari_ve_kanun_adlarini_korur():
+    text = "# 2 YIL\nAçıklama.\n\n1. SERVİS\nAçıklama.\n\n6502 SAYILI TÜKETİCİNİN KORUNMASI HAKKINDA KANUN\n"
+    root = parse(text)
+    assert [n.kind for n in root.children] == ["heading", "heading", "heading"]
+    assert_source_tree(text, root)
+
+
+def test_birimli_hucreler_pdf_tablosunda_sayisal_kanit_sayilir():
+    text = "Tablo 1. Garanti ve servis\nÜrün\nGaranti\nServis\nCihaz A\n2 YIL\n1 SERVİS\n\nSONUÇ\nSon metin."
+    root = parse(text)
+    assert [n.kind for n in root.children] == ["table", "heading"]
+    assert_source_tree(text, root)
+
+
+def test_mevzuat_eki_urun_sutunlari_tablo_baglamini_korur():
+    text = (
+        "EK-1\nÜrün listesi\n\nSEKTÖR/ÜRÜN\nGARANTİ SÜRESİ\n"
+        "1.1.1\nTANSİYON ALETLERİ\n2 YIL\n\n1.1.2 KAN DEĞERİ ÖLÇEN CİHAZLAR\n2 YIL\n\n"
+        "GARANTİ BELGESİ YÖNETMELİĞİ\nMADDE 1- (1) Hüküm."
+    )
+    root = parse(text)
+    tables = [n for n in root.iter_blocks() if n.kind == "table"]
+    assert len(tables) == 1
+    assert text[tables[0].start_char:tables[0].content_end_char].startswith("SEKTÖR/ÜRÜN")
+    assert tables[0].content_end_char == text.index("GARANTİ BELGESİ YÖNETMELİĞİ")
+    assert any(n.kind == "article" for n in root.iter_blocks())
+    assert_source_tree(text, root)
+
+
+@pytest.mark.parametrize("text", [
+    "Ürün\nGaranti Süresi\nAçıklama\nHenüz ölçüm yok\n\n1. GİRİŞ\nMetin.",
+    "Garanti süresi ve servis sayısı incelendi.\nÜrün\nCihaz A\n2 YIL\nCihaz B\n5 YIL\n",
+])
+def test_urun_sutunu_tek_basina_ve_govdedeki_atif_tablo_olmaz(text):
+    root = parse(text)
+    assert not any(n.kind == "table" for n in root.iter_blocks())
+    assert_source_tree(text, root)
+
+
+def test_ek_tablo_yeni_yonetmelikte_biter_ayni_altbilgide_bitmez():
+    text = (
+        "Garanti Belgesi Yönetmeliği\nEK-1\nSEKTÖR/ÜRÜN\nGARANTİ SÜRESİ\n"
+        "Cihaz A\n2 YIL\nGaranti Belgesi Yönetmeliği\nCihaz B\n5 YIL\n\n"
+        "Satış Sonrası Hizmetler Yönetmeliği\n13 Haziran 2014 Resmî Gazete\nMADDE 1- (1) Hüküm."
+    )
+    root = parse(text)
+    table = next(n for n in root.iter_blocks() if n.kind == "table")
+    assert "Cihaz B" in text[table.start_char:table.content_end_char]
+    assert table.content_end_char == text.index("Satış Sonrası")
+    assert_source_tree(text, root)
+
+
 def test_metinsiz_alt_baslik_icin_numarali_ust_baslik_gerekir():
     assert parse("1.1.1\nAçıklama.").children[0].kind == "paragraph"
     text = "1. GİRİŞ\n1.1 Yöntem\n1.1.1\nAlt bölüm.\n2.5\nÖlçüm."
@@ -351,3 +411,8 @@ def test_osym_gercek_hucreleri_ve_tum_korpusta_kaynak_korunur():
             assert not set(headings) & {"TYT", "SAY", "SÖZ", "GÜNÜ"}
             assert any(n.kind == "table" for n in root.iter_blocks())
             assert any(h.startswith("3.10.1.") for h in headings)
+        if doc.doc_id == "TKHK-6502":
+            headings = [n.label for n in root.iter_blocks() if n.kind == "heading"]
+            assert not set(headings) & {"2 YIL", "1 SERVİS", "10 YIL", "30 SERVİS"}
+            assert any(h.startswith("6502 SAYILI") for h in headings)
+            assert any(n.kind == "table" for n in root.iter_blocks())
