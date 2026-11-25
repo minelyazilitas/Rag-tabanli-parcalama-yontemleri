@@ -207,6 +207,12 @@ CASES = [
     'Katılımcı sayısı 25. |Yıllık rapor yayımlandı.',
     'BİRİNCİ BÖLÜM\n|Müdafi, Avukat ve Noter ile Görüşme\n|Tutuklunun müdafi ile görüşmesi serbesttir.',
     'Ek – 2\n|Kredinin tamamının erken ödenmesi.',
+    # Yiğit'in üçüncü review'ı: sayıdan sonra özel ad ya da kısaltmayla başlayan cümle
+    'Öğrenci sayısı 25. |Yıldız Teknik Üniversitesi başvuruları açtı.',
+    'Başvuru sayısı 25. |ÖSYM YKS sonuçlarını açıkladı.',
+    'Öğrenci sayısı 25. |Sınıf temsilcisi seçildi.',
+    'Formunun “25. TYT SOSYAL BİLİMLER TESTİ” alanını doldurun.',
+    'Çivi yazısı günümüzden yak. 5. Bin yıl önce icat edilmiştir.',
 ]
 
 

@@ -5,7 +5,7 @@ import unicodedata
 
 # Noktadan sonra gelince cümleyi bitirmeyen kısaltmalar
 ABBREVIATIONS = {
-    "md", "mad", "fık", "vb", "vs", "vd", "bkz", "örn", "krş", "bk",
+    "md", "mad", "fık", "vb", "vs", "vd", "bkz", "örn", "krş", "bk", "yak",
     "prof", "doç", "dr", "yrd", "öğr", "gör", "uzm", "arş", "av", "op", "hz", "st", "sn",
     "no", "nr", "ss", "sf", "sy", "yy", "ark", "al", "ing", "alm", "fr", "lat",
     "dk", "sa", "km", "kg", "cm", "mm", "ltd", "şti", "tel", "fak", "üniv",
@@ -18,7 +18,7 @@ CAPTION_WORDS = {"tablo", "şekil", "çizelge", "grafik", "resim", "table", "fig
 # Sıra sayısından sonra sık gelen kelimelerin başı (12. Sınıf, 15. Maddesinde, 26. Mayıs)
 ORDINAL_NOUNS = (
     "madde", "fıkra", "bent", "bölüm", "kısım", "sınıf", "cilt", "baskı", "sayfa", "oturum", "grup",
-    "dönem", "yarıyıl", "yüzyıl", "yıl", "derece", "sıra", "seviye", "aşama", "kademe", "bin",
+    "dönem", "yarıyıl", "yüzyıl", "yıl", "derece", "sıra", "seviye", "aşama", "kademe",
     "taksit", "adım", "hafta", "ayet", "sokak", "cadde", "sayı",
     "ordu", "kolordu", "tümen", "alay", "tabur", "cephe", "dünya", "meclis", "kurultay",
     "ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos", "eylül", "ekim", "kasım", "aralık",
@@ -34,6 +34,10 @@ STRUCTURE_START = re.compile(
     r"(madde\s+\d+|geçici\s+madde|ek\s+madde|\(\d+\)|[a-zçğıöşü]{1,2}\)|\d+(?:\.\d+)*[.)]\s|\d+-\s|[-•*–]\s)", re.I
 )
 ARTICLE_START = re.compile(r"((geçici|ek)\s+)?madde\s+\d+", re.I)
+# Hal ve iyelik ekleri: -ı, -sı, -ın, -nin, -da, -dan, -ya, -ında, -sinde, -daki gibi
+NOUN_SUFFIX = re.compile(r"(s?[ıiuü](n[ıiuü]n|n)?|n?[ıiuü]n|y?[ae]|s?[ıiuü]?n?[dt][ae](n|ki)?|s?[ıiuü]n[ae])?")
+# Sayıdan önce gelince o sayının miktar olduğunu gösteren kelimeler (Başvuru sayısı 25.)
+QUANTITY_WORDS = ("sayı", "oran", "toplam", "değer", "puan", "yaş", "miktar", "tutar", "ortalama", "skor")
 LABEL = re.compile(r"[^\W\d][\w*/ ]{0,25}:\s")  # Geliş: 03.01.2019, Bolu: 270 gibi
 # Satır sonunda devam isteyen ekler ve bağlaçlar (Olympic'in, ve, ile)
 CONTINUES = re.compile(r"(['’]n?[ıiuü]n|\b(ve|veya|ile|için|olan|gibi|göre|kadar|bu|bir))$", re.I)
@@ -47,12 +51,15 @@ SECTION_TITLES = {
 
 def is_ordinal_noun(word):
     # Sıra sayısından sonra gelen kelime mi? (12. Sınıf, 15. Maddesinde, 3. Bölümde)
-    word = word.replace("İ", "i").lower().lstrip("(\"'“‘")
+    word = word.replace("İ", "i").lower().strip("(\"'“‘”’),.;:")
+    # "5. Bin yıl önce" (Bina gibi kelimeler karışmasın diye sadece tam hali)
+    if word == "bin":
+        return True
     for stem in ORDINAL_NOUNS:
-        if word.startswith(stem):
-            # Yıllık, Bölümler, Binlerce gibi başka kelimeler olmasın
-            if not re.match(r"(l[ıiuü]|s[ıiuü]z|l[ae]r)", word[len(stem):]):
-                return True
+        # Kökten sonra sadece hal ve iyelik ekleri gelebilir (Maddesinde, Yılında).
+        # Yıldız, Yıllık, Binlerce gibi başka kelimeler eşleşmesin.
+        if word.startswith(stem) and NOUN_SUFFIX.fullmatch(word[len(stem):]):
+            return True
     return False
 
 
@@ -126,12 +133,18 @@ def is_sentence_end(text, start, end):
         # Tablo 1. ve Şekil 3. gibi başlıklar
         if len(line) >= 2 and line[-2].lower() in CAPTION_WORDS:
             return False
+        # Tırnakla başlıyorsa bir başlığa atıftır (Formun “25. TYT SOSYAL BİLİMLER TESTİ” alanı)
+        if line and line[-1][0] in "\"'“‘":
+            return False
         words = rest.split()
+        # Önünde sayısı, oranı, toplam gibi bir kelime varsa sayı miktardır, cümle biter (Öğrenci sayısı 25.)
+        if len(line) >= 2 and line[-2].replace("İ", "i").lower().startswith(QUANTITY_WORDS):
+            return True
         # Sıra sayısından sonra gelen tipik kelime (12. Sınıf, 3. Bölümde, 2. Dünya Savaşı)
         if is_ordinal_noun(words[0]):
             return False
-        # Arkasından büyük harfle yazılmış başlık geliyorsa bölüm numarasıdır (7.11. ENGELİ OLAN ADAYLAR)
-        if len(words) >= 2 and words[0].isupper() and words[1].isupper():
+        # Noktalı bölüm numarasından sonra büyük harfli başlık (7.11. ENGELİ OLAN ADAYLAR)
+        if "." in word and len(words) >= 2 and words[0].isupper() and words[1].isupper():
             return False
         # Diğerleri sayıyla biten cümle (Başvuru sayısı 25. Sonuçlar açıklandı.)
         return True
