@@ -178,6 +178,28 @@ CASES = [
     'Smith et al. (2018) bunu gösterdi. |Sonuçlar benzerdi.',
     'Bkz. Ek-1. |Formun örneği ektedir.',
     'Ödeme A.Ş. tarafından yapılır. |Fatura sonra gönderilir.',
+    # Yiğit'in review'ında bulunan durumlar
+    # PDF'te satır sonunda devam eden cümle ve satır sonundaki kısaltma
+    (
+        'ÖSYM Sınav Koordinatörlüklerinin adres ve iletişim bilgileri\nÖSYM’nin http://www.osym.gov.tr internet '
+        'adresinde yer almaktadır.'
+    ),
+    'Prof.\nDr. Ayşe açıklama yaptı.',
+    'Sınava girecek kursiyerin kimliğini tespit etmek üzere;\nMEBBİS’ten alınan belge kullanılır.',
+    # Sayıyla biten cümleler
+    'Başvuru sayısı 25. |Sonuçlar açıklandı.',
+    'Ölçülen değer 0.836. |Sonuç anlamlıdır.',
+    # Sıra sayısı ve bölüm numarası olarak kalması gerekenler
+    'Adaylar 11. ve 12. Sınıf seviyelerinde sorumludur. |Sınav iki oturumdur.',
+    'Kanunun 15. Maddesinde ceza belirtilmiştir. |Ceza artırılabilir.',
+    'Şekil 3. Çok katmanlı yapay sinir ağı modeli\n\n|Nöronlar önemlidir.',
+    # Başlıklar ve listeler ayrı kalmalı
+    'Özet\n|Bu çalışmada uyku kalitesi incelendi.',
+    (
+        'İKİNCİ BÖLÜM\n|Öğrenci Kayıt ve Kabul İşlemlerine İlişkin Esaslar\n|Kayıt ve kabul\n|MADDE 5 – (1) '
+        'Üniversiteye kayıt yapılır.'
+    ),
+    '1- Kimlik Kartı Fotokopisi\n|2- Nüfus Kayıt Örneği\n|3- Gelir Belgesi',
 ]
 
 
