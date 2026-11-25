@@ -3,7 +3,7 @@
 Kurallar düz metin üzerinde çalışır; PDF yerleşimi veya OCR bilgisi çıkarmaz.
 Numaralı başlık ile liste ayrımı sezgiseldir. Sayısal değerler tek başlarına
 başlık değildir; metinsiz alt bölüm numarası için mevcut üst başlık gerekir.
-Ayırıcısız PDF tabloları yalnız tablo başlığı ve sayısal hücre kanıtıyla tanınır.
+Ayırıcısız PDF tabloları tablo/sütun başlıkları ve sayısal hücre kanıtıyla tanınır.
 Ağacın yaprakları tek başına tüm metni içermez; C5 gibi
 tüketiciler başlık/madde metnini de korumak için ``iter_blocks()`` kullanmalıdır.
 """
@@ -63,6 +63,14 @@ _TABLE_CAPTION = re.compile(
 )
 _DATE = re.compile(r"^\d{1,2}[./-]\d{1,2}[./-]\d{4}(?=\s|$|[.,;])")
 _NUMERIC_CELL = re.compile(r"[+−-]?\d+(?:[.,]\d+)*(?:[%‰])?")
+_QUANTITY_CELL = re.compile(
+    r"[+−-]?\d+(?:[.,]\d+)?\s+(?:yıl|ay|(?:iş\s+)?gün(?:ü)?|saat|dakika|saniye|servis|adet)", re.I
+)
+_PRODUCT_COLUMN = re.compile(r"^(?:sektör\s*/\s*ürün|ürün(?:\s+adı)?)$", re.I)
+_QUANTITY_COLUMN = re.compile(
+    r"^\s*(?:garanti\s+süresi|servis\s+sayısı(?:\s+ve\s+coğrafi\s+bölge)?|kullanım\s+ömrü)"
+    r"(?:\s*\([^()\r\n]*\))?\s*$", re.I | re.M
+)
 _REPEATED_STAMP = re.compile(r"([A-ZÇĞİÖŞÜ]{2,10})\1{2,}")
 _SECTION = re.compile(
     r"^(?:[A-ZÇĞİÖŞÜ]+\s+){1,3}(?:BÖLÜM|KISIM|KİTAP)$|^EK(?:\s*[-–:]?\s*\d+)?$", re.I
@@ -146,6 +154,11 @@ def _classify(line: str) -> tuple[BlockKind, int]:
         return "heading", len(heading[1])
     if _SECTION.fullmatch(stripped):
         return "heading", 1
+    # 2 YIL ve 1 SERVİS numaralı bölüm değil, birim içeren hücre değerleridir.
+    # Açık başlık işaretleri yukarıda işlendi; 6502 SAYILI KANUN gibi
+    # mevzuat başlıkları ise bu dar kuralla eşleşmez.
+    if _QUANTITY_CELL.fullmatch(stripped):
+        return "paragraph", 0
     numbered = _numbered_heading(stripped)
     if numbered:
         number, title = numbered
@@ -176,6 +189,8 @@ def _pdf_table_groups(lines: list[str]) -> dict[int, int]:
     candidate: list[int] = []
     numeric_count = 0
     skipped_prose = 0
+    quantity_table = False
+    last_legal_title = None
 
     def save() -> bool:
         if len(candidate) < 4 or numeric_count < 2:
@@ -189,22 +204,43 @@ def _pdf_table_groups(lines: list[str]) -> dict[int, int]:
 
     for index, line in enumerate(lines):
         text = line.strip()
-        if _TABLE_CAPTION.match(text):
+        normalized = text.replace("İ", "i").lower()
+        legal_title = normalized if len(text) <= 160 and (
+            normalized.endswith(("yönetmeliği", "tebliği")) or normalized == "tebliğ"
+        ) else None
+        # Aynı yönetmelik adı PDF sayfa altbilgisi olabilir. Başka bir
+        # yönetmeliğin başlangıcı ise ek tablonun parçası değildir.
+        legal_boundary = quantity_table and legal_title and (
+            text.isupper() or (last_legal_title is not None and legal_title != last_legal_title)
+        )
+        if legal_title:
+            last_legal_title = legal_title
+        # Bazı mevzuat eklerinde "Tablo" etiketi yoktur. Bir ürün sütunu ve
+        # yakınındaki garanti/servis sütunu birlikte aday oluşturabilir;
+        # aşağıdaki sayısal kanıt kontrolü burada da zorunludur.
+        product_header = bool(_PRODUCT_COLUMN.fullmatch(text) and _QUANTITY_COLUMN.search(
+            "\n".join(lines[max(0, index - 6):index + 12])
+        ))
+        if _TABLE_CAPTION.match(text) or product_header:
             save()
             caption, candidate, numeric_count, skipped_prose = index, [], 0, 0
+            quantity_table = product_header
             continue
         if caption is None or not text:
             continue
         numbered = _numbered_heading(text)
         explicit_heading = (
             any(pattern.match(text) for pattern in (_MARKDOWN, _LEGACY_HEADING, _SECTION, _ARTICLE))
-            or (numbered and numbered[1] and _classify(text)[0] == "heading")
+            or (numbered and numbered[1] and _classify(text)[0] == "heading" and (
+                not quantity_table or numbered[1].replace("İ", "i").lower() in _REPORT_TITLES
+            ))
             or text.replace("İ", "i").lower() in _REPORT_TITLES
+            or legal_boundary
         )
         # Birden çok sayısal sütunun tek satıra düştüğü PDF çıktısı da olabilir.
         tokens = text.split()
         numeric = sum(bool(_NUMERIC_CELL.fullmatch(token)) for token in tokens)
-        scalar = bool(_NUMERIC_CELL.fullmatch(text))
+        scalar = bool(_NUMERIC_CELL.fullmatch(text) or _QUANTITY_CELL.fullmatch(text))
         prose = len(text) > 160 or (text.endswith((".", "!", "?")) and not scalar)
         if explicit_heading or prose:
             saved = save()
