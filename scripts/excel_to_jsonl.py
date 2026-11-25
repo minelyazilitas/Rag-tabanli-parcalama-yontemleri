@@ -40,12 +40,19 @@ def remove_spaces(text):
     return "".join(chars), places
 
 
-def find_span(squeezed, places, part):
+def find_span(squeezed, places, part, begin):
     part, _ = remove_spaces(part)
-    i = squeezed.find(part)
-    if not part or i == -1:
-        return None
-    return {"start": places[i], "end": places[i + len(part) - 1] + 1}
+    if not part:
+        return None, begin
+    # Aynı cümle belgede birkaç kez geçebiliyor (kanun ve yönetmelikte aynı cümle gibi).
+    # Bir sorunun kanıtları genelde sırayla geldiği için önce bir önceki kanıttan sonrasına bakıyoruz.
+    i = squeezed.find(part, begin)
+    if i == -1:
+        i = squeezed.find(part)
+    if i == -1:
+        return None, begin
+    span = {"start": places[i], "end": places[i + len(part) - 1] + 1}
+    return span, i + len(part)
 
 
 def write_jsonl(path, rows):
@@ -88,11 +95,14 @@ def main():
         # Birden fazla kanıt varsa
         evidence = []
         missing = []
+        begin = 0
         if row["KANIT (PDF'ten birebir)"]:
             for part in str(row["KANIT (PDF'ten birebir)"]).split("||"):
                 if not part.strip():
                     continue
-                span = find_span(texts[doc_id][0], texts[doc_id][1], part)
+                if texts[doc_id][0].count(remove_spaces(part)[0]) > 1:
+                    print(f"UYARI  {qid} ({doc_id}): kanıt belgede birden fazla geçiyor, kontrol et -> {part.strip()[:40]}...")
+                span, begin = find_span(texts[doc_id][0], texts[doc_id][1], part, begin)
                 if span is None:
                     missing.append(part.strip())
                 else:
