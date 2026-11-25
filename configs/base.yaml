@@ -6,6 +6,12 @@ embedding:
   # Sonuçların tekrarlanabilmesi için model sürümü sabit (eski repodaki revizyonla aynı)
   revision: 5617a9f61b028005a4858fdac845db406aefb181
   max_seq_length: 1536
+  # auto: NVIDIA varsa cuda, Mac'te mps, ikisi de yoksa cpu. Elle de verilebilir: cpu / cuda / mps
+  device: auto
+  batch_size: 8
+  # BGE-M3 dense retrieval için önek istemez; "query: " / "passage: " isteyen bir modele geçilirse buraya yazılır
+  query_prefix: ""
+  passage_prefix: ""
 
 llm:
   model: Qwen/Qwen3-4B-Instruct-2507
