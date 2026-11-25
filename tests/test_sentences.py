@@ -200,6 +200,13 @@ CASES = [
         'Üniversiteye kayıt yapılır.'
     ),
     '1- Kimlik Kartı Fotokopisi\n|2- Nüfus Kayıt Örneği\n|3- Gelir Belgesi',
+    # Yiğit'in ikinci review'ı: kısa satır devamı, özel adla ve "Yıllık" ile başlayan cümleler
+    'Bu başvuru Türkiye\nCumhuriyeti vatandaşlarına açıktır.',
+    "Titanic'in kardeşi RMS Olympic'in\nTürk hamamının serinleme odasının bir tasviri.",
+    'Başvuru sayısı 25. |Türkiye Cumhuriyeti vatandaşları başvurdu.',
+    'Katılımcı sayısı 25. |Yıllık rapor yayımlandı.',
+    'BİRİNCİ BÖLÜM\n|Müdafi, Avukat ve Noter ile Görüşme\n|Tutuklunun müdafi ile görüşmesi serbesttir.',
+    'Ek – 2\n|Kredinin tamamının erken ödenmesi.',
 ]
 
 

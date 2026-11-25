@@ -1,6 +1,7 @@
 # Türkçe metni cümlelere ayırır, start, end konumlarını döndürür.
 
 import re
+import unicodedata
 
 # Noktadan sonra gelince cümleyi bitirmeyen kısaltmalar
 ABBREVIATIONS = {
@@ -18,7 +19,7 @@ CAPTION_WORDS = {"tablo", "şekil", "çizelge", "grafik", "resim", "table", "fig
 ORDINAL_NOUNS = (
     "madde", "fıkra", "bent", "bölüm", "kısım", "sınıf", "cilt", "baskı", "sayfa", "oturum", "grup",
     "dönem", "yarıyıl", "yüzyıl", "yıl", "derece", "sıra", "seviye", "aşama", "kademe", "bin",
-    "taksit", "adım", "hafta", "ayet",
+    "taksit", "adım", "hafta", "ayet", "sokak", "cadde", "sayı",
     "ordu", "kolordu", "tümen", "alay", "tabur", "cephe", "dünya", "meclis", "kurultay",
     "ocak", "şubat", "mart", "nisan", "mayıs", "haziran", "temmuz", "ağustos", "eylül", "ekim", "kasım", "aralık",
 )
@@ -33,12 +34,47 @@ STRUCTURE_START = re.compile(
     r"(madde\s+\d+|geçici\s+madde|ek\s+madde|\(\d+\)|[a-zçğıöşü]{1,2}\)|\d+(?:\.\d+)*[.)]\s|\d+-\s|[-•*–]\s)", re.I
 )
 ARTICLE_START = re.compile(r"((geçici|ek)\s+)?madde\s+\d+", re.I)
+LABEL = re.compile(r"[^\W\d][\w*/ ]{0,25}:\s")  # Geliş: 03.01.2019, Bolu: 270 gibi
+# Satır sonunda devam isteyen ekler ve bağlaçlar (Olympic'in, ve, ile)
+CONTINUES = re.compile(r"(['’]n?[ıiuü]n|\b(ve|veya|ile|için|olan|gibi|göre|kadar|bu|bir))$", re.I)
+# Makale ve yönetmeliklerdeki bilinen bölüm adları
+SECTION_TITLES = {
+    "özet", "öz", "abstract", "giriş", "amaç", "kapsam", "dayanak", "tanımlar", "yöntem", "bulgular",
+    "tartışma", "sonuç", "sonuçlar", "kaynaklar", "kaynakça", "ekler", "teşekkür", "materyal ve yöntem",
+    "gereç ve yöntem", "sonuç ve öneriler", "tartışma ve sonuç", "sonuçlar ve tartışma",
+}
+
+
+def is_ordinal_noun(word):
+    # Sıra sayısından sonra gelen kelime mi? (12. Sınıf, 15. Maddesinde, 3. Bölümde)
+    word = word.replace("İ", "i").lower().lstrip("(\"'“‘")
+    for stem in ORDINAL_NOUNS:
+        if word.startswith(stem):
+            # Yıllık, Bölümler, Binlerce gibi başka kelimeler olmasın
+            if not re.match(r"(l[ıiuü]|s[ıiuü]z|l[ae]r)", word[len(stem):]):
+                return True
+    return False
+
+
+def is_heading(line):
+    # Noktalamasız bir satır başlık mı?
+    if CONTINUES.search(line):
+        return False
+    # Tek kelimelik satır (Özet, Ek – 2) ya da bilinen bölüm adı
+    words = [word for word in line.split() if any(char.isalpha() for char in word)]
+    if len(words) <= 1 or line.replace("İ", "i").lower() in SECTION_TITLES:
+        return True
+    # Numaralı bölüm başlığı (4. Sonuç ve Öneriler)
+    if re.match(r"\d+(\.\d+)*\.?\s", line):
+        return True
+    return is_title(line)
 
 
 def is_title(line):
     # Kelimelerin çoğu büyük harfle başlıyorsa başlıktır (Öğrenci Kayıt ve Kabul İşlemlerine İlişkin Esaslar)
     words = [word.lstrip("(\"'“‘[") for word in line.split()]
-    words = [word for word in words if word[:1].isalpha()]
+    # ve, ile gibi bağlaçlar başlıkta da küçük yazılır, onları saymıyoruz
+    words = [word for word in words if word[:1].isalpha() and word.lower() not in ("ve", "ile", "veya", "ya", "da", "de", "için")]
     if len(words) < 2:
         return False
     upper = sum(1 for word in words if word[0].isupper())
@@ -91,11 +127,11 @@ def is_sentence_end(text, start, end):
         if len(line) >= 2 and line[-2].lower() in CAPTION_WORDS:
             return False
         words = rest.split()
-        # Sıra sayısından sonra gelen tipik kelime (12. Sınıf, 3. Bölümde)
-        if len(word) <= 3 and words[0].replace("İ", "i").lower().startswith(ORDINAL_NOUNS):
+        # Sıra sayısından sonra gelen tipik kelime (12. Sınıf, 3. Bölümde, 2. Dünya Savaşı)
+        if is_ordinal_noun(words[0]):
             return False
-        # İki büyük harfli kelime (2. Dünya Savaşı, 7.11. ENGELİ OLAN ADAYLAR)
-        if len(words) >= 2 and words[0][0].isupper() and words[1][0].isupper():
+        # Arkasından büyük harfle yazılmış başlık geliyorsa bölüm numarasıdır (7.11. ENGELİ OLAN ADAYLAR)
+        if len(words) >= 2 and words[0].isupper() and words[1].isupper():
             return False
         # Diğerleri sayıyla biten cümle (Başvuru sayısı 25. Sonuçlar açıklandı.)
         return True
@@ -121,6 +157,9 @@ def is_line_end(prev_line, next_line, after_next, blank):
     # Madde, fıkra, bent ya da liste başlıyorsa
     if STRUCTURE_START.match(next_line):
         return True
+    # PDF'ten gelen madde işareti (●, ) ya da "Geliş: 03.01.2019" gibi etiket satırı
+    if unicodedata.category(next_line[0]) in ("Co", "So") or LABEL.match(next_line):
+        return True
     # Tablo satırları
     if "|" in prev_line or "|" in next_line:
         return True
@@ -128,8 +167,8 @@ def is_line_end(prev_line, next_line, after_next, blank):
     if not any(char.islower() for char in prev_line):
         return True
     if prev_line[-1] not in ".,;:!?…":
-        # Noktalamasız kısa satır başlıktır (Özet, Amaç gibi)
-        if len(prev_line) < 50 or is_title(prev_line):
+        # Noktalamasız başlık satırı (Özet, Öğrenci Kayıt ve Kabul İşlemlerine İlişkin Esaslar)
+        if is_heading(prev_line):
             return True
         # Altında MADDE satırı olan kısa satır madde başlığıdır (Kayıt ve kabul)
         if len(next_line) < 50 and next_line[-1] not in ".,;:!?…" and ARTICLE_START.match(after_next):
