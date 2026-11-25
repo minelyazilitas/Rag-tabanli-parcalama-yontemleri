@@ -126,6 +126,25 @@ def test_tablo_ve_crlf_turkce_konumlari_korunur():
     assert_chunks(doc, chunks, 7, word_count)
 
 
+@pytest.mark.parametrize("include_heading", [False, True])
+def test_pdf_hucreleri_c5_baslik_baglamina_sizmaz(include_heading):
+    text = (
+        "1. GİRİŞ\nAçıklama.\n\nTablo 1. Puanlar\nPuan Türü\nDeğer\nTYT\n0.836\nSAY\n0.912\n\n"
+        "2. SONUÇ\nSon metin."
+    )
+    doc = Document("pdf-tablo", text)
+    chunks = make_chunker(chunk_size=12, overlap=0, include_heading_in_embedding=include_heading).chunk(doc)
+    assert_chunks(doc, chunks, 12, word_count)
+    assert all(set(c.metadata["heading_path"]) <= {"1. GİRİŞ", "2. SONUÇ"} for c in chunks)
+
+
+def test_pdf_filigrani_embedding_baslik_butcesini_tuketmez():
+    doc = Document("filigran", ("ÖSYM" * 12 + "\n") * 20 + "\n1. GİRİŞ\nAçıklama.")
+    chunks = make_chunker(chunk_size=100, overlap=0, include_heading_in_embedding=True, count_tokens=len).chunk(doc)
+    assert_chunks(doc, chunks, 100, len)
+    assert all(set(c.metadata["heading_path"]) <= {"1. GİRİŞ"} for c in chunks)
+
+
 def test_disaridan_cumle_bolucu_kullanilir_ve_hatasi_reddedilir():
     seen = []
 

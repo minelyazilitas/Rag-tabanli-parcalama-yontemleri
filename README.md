@@ -65,8 +65,20 @@ elde edilir. Yalnız yaprakları almak başlık ve madde metnini kaybettirir.
 Kurallar `MADDE 12-`, `(1)`, `a)`, `BİRİNCİ BÖLÜM`, `1. GİRİŞ`, `1.2 Başlık`,
 Markdown başlıkları ve ragson1 projesindeki `== Başlık ==` işaretlerini tanır.
 Tek numaralı satırlar büyük harfli veya bilinen bir rapor başlığı (ör. `Giriş`)
-değilse liste kabul edilir; bu bir sezgisel ayrımdır. Tablo tanıma `|` veya sekme ile ayrılmış metin satırlarına
-dayanır; PDF görüntülerinden tablo/OCR çıkarmaz.
+değilse liste kabul edilir; bu bir sezgisel ayrımdır. Ondalık değerler ve tarihler
+tek başlarına başlık sayılmaz. Metinsiz `1.1.1` gibi bir alt bölüm numarası ancak
+eşleşen `1.1` üst başlığı varsa tanınır. `TYT`, `SAY`, `GÜNÜ` gibi kısa, tek
+kelimelik büyük harfli hücreler açık başlık işareti olmadan başlık sayılmaz;
+`Öz` ve `Amaç` gibi bilinen bölüm adları korunur.
+
+Tablo tanıma `|` veya sekmeyle ayrılmış satırları destekler. Ayrıca PDF'ten
+hücreleri ayrı satırlara dökülmüş metinde `Tablo`, `Çizelge` veya `Table` başlığı
+ardından en az dört hücre/satır ve iki sayısal değer görülürse tablo bloğu
+oluşturur. Tablo atfı veya yalnız tablo başlığı yeterli değildir. Bu sezgi
+sütunları yeniden kurmaz, sayısal kanıtı olmayan tabloları kaçırabilir ve uzun
+gövde hücreleri nedeniyle bir tabloyu birden çok bloğa ayırabilir. Dolayısıyla
+`table` sayısı benzersiz PDF tablo sayısı değildir; PDF görüntülerinden tablo/OCR
+çıkarmaz. [60 belge üzerindeki düzeltme kontrolü](docs/structure_pdf_review.md).
 
 Kurulumdan sonra bir belgeyi elle kontrol etmek için:
 
