@@ -93,8 +93,6 @@ Kemoterapi tedavisi sürecinde uyku bozuklukları çok yaygın görülmesine ve
 
 rahatsızlık verici olmasına rağmen hem sağlık çalışanları hem de araştırmacılar tarafından göz
 
-12
-
 ardı edilebilmektedir. Bu bağlamda, kemoterapi alan kanser hastalarında uyku kalitesi
 
 düzeyinin belirlenmesi ve uyku bozukluklarının takip ve tedavisinin öneminin vurgulanması
@@ -155,8 +153,6 @@ onam alınmıştır. Uyku kalitesiyle ilgili veriler tedavinin başlangıcında 
 
 bitiminde (altıncı kür kemoterapi sonrasında) toplam iki kez, yüz yüze görüşme tekniği ile her
 
-13
-
 görüşme için 25 dakika zaman ayrılarak toplanmıştır. Her kür arası süre 21 gündür ve birinci
 
 ve ikinci görüşme arası geçen süre ortalama beş aydır. Veriler “Sosyodemografik Özellik
@@ -210,8 +206,6 @@ hastalığa sahip iken, %73,3’ü teşhis sonrası operasyon geçirdiği belirl
 %46,7’sinin birinci derece akrabasında kanser öyküsü bulunmaktadır. Araştırmaya katılan
 
 olgulara ait daha kapsamlı sosyodemografik ve klinik özellikler Tablo 1’de gösterilmiştir.
-
-14
 
 Tablo 1. Araştırma kapsamına alınan bireylerin sosyodemografik ve klinik özellikleri Değişkenler
 
@@ -571,8 +565,6 @@ medeni durum, eğitim durumu, aile yapısı, meslek, evde kimlerle yaşadığı 
 
 arasında istatistiki olarak anlamlı bir ilişki saptanmamıştır (p>0.05).
 
-16
-
 TartıĢma
 
 Kemoterapi ile ilişkili uyku bozuklukları çok yaygın ve rahatsızlık verici olmasına
@@ -636,8 +628,6 @@ günlerde ve birinci kemoterapiden bir yıl sonra uyku kalitelerini adjuvan meme
 kemoterapisi alan hastalarda tekrar değerlendirmiş ve kemoterapi sonrası 90. günde uyku
 
 kalitelerinin daha iyi olduğunu bulmuşlardır.
-
-17
 
 Albayrak (2006), akciğer kanserli olguların %26,4’ünün uykuya dalma ve uykuyu
 
@@ -703,8 +693,6 @@ ilişki olmadığını saptamıştır. Bu bulgular bizim araştırmamızı deste
 
 cinsiyet ve evrenin uyku kalitesini etkilemediğini bulduk. Koopman ve ark. (2002), gece
 
-18
-
 ortasında uyanmanın daha az eğitim ile ilişkili olduğunu bildirmişlerdir. Oysa ki biz eğitim
 
 durumu ile meme, kolon ve akciğer kanserli kemoterapi alan hastalarda uyku kalitesi arasında
@@ -765,8 +753,6 @@ yürütülmüştür. Kanserli hastalarda uyku kalitesini araştıran daha geniş
 
 grubunda tekrarlanması önerilmektedir.
 
-19
-
 Kaynaklar
 
 11. Davis MP, Goforth HW. 2014. Longterm and short-term effects of insomnia in cancer and effective interventions. Cancer Journal, 20, 330-344.
@@ -824,8 +810,6 @@ Acupuncture for managing cancer-related ınsomnia: A systematic review of random
 10. Davidson JR, MacLeana AW, Brundage MD, et al. 2002. Sleep disturbance in cancer patients. Social Science & Medicine, 54, 1309-
 1321.
 
-20
-
 21. Mystakitao K, Parpa E, Tsilika E, et al. 2007.
 The relationship of subjective sleep quality, pain, and quality of life in advanced cancer patients. Sleep, 30, 737-742.
 
@@ -855,5 +839,3 @@ Onkoloji
 Dergisi,
 29,
 112-119.
-
-21

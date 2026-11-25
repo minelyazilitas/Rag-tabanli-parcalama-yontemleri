@@ -29,8 +29,6 @@ geliştirilmiş bir teknolojidir ve iki yönden beyne benzer: öğrenme ve
 öğrenilen bilginin saklanmasıdır.
 Eğitim süreci içinde beynin
 
-188
-
 öğrenmenin geçekleşmesinde etkin bir araç olarak kullanılması
 
 gerekmektedir. Eğitim ve öğretim sürecinde beynin etkin olarak
@@ -83,8 +81,6 @@ human brain in main and it resembles brain in two aspects: learning
 and storage of the learned knowledge. What is important in education is
 
 learning and the storage of learned knowledge. In the education
-
-189
 
 process, it is necessary that brain be used as an efficient tool in the
 
@@ -146,8 +142,6 @@ hücreler arasındaki iletişim ile gerçekleşir. Sinir(nöron) hücreleri ve g
 
 (glue) hücreler olmak üzere iki tür hücrenin bulunduğu insan beyninde,
 
-190
-
 yaklaşık 1 trilyon hücre vardır. Sinir sistemi ve beyin fonksiyonlarının
 
 ana öğeleri olan nöronlar, hücre gövdesi, dendrit ve akson olmak üzere
@@ -201,8 +195,6 @@ milyonlarca nöronun bir araya gelmesinden oluşur.
 İnsanların algılama, düşünme ve öğrenme yöntemleri arasında
 
 önemli farklar vardır. Bunun sebebi her kişinin beyin yapısının farklı
-
-191
 
 bir algılama ve öğrenme sisteminde yaratılmış olmasıdır. Yaşanan
 
@@ -262,8 +254,6 @@ geçirici (tetikleyici) veya yasaklayıcı olabilir. Girişler toplanır ve nör
 
 gövdesine yerleştirilir. Bu giriş, belirli bir eşik değerini aştığı zaman,
 
-192
-
 hücre diğer hücrelere aksonu vasıtasıyla bir etki iletir. Bu basit anlatım
 
 yapay nöron için bir model oluşturur.
@@ -306,8 +296,6 @@ Pek çok YSA‟da, benzer karakteristiğe sahip nöronlar katmanlar
 çalıştırılırlar. Tüm YSA‟lar, veri alan nöronlara ve çıktı üreten nöronlara
 
 sahiptirler(Şekil 3).
-
-193
 
 Şekil 3. Çok katmanlı yapay sinir ağı modeli
 
@@ -360,8 +348,6 @@ Günümüz eğitim ve öğretim sistemlerinde, çevredeki uyarıcıların
 duyu organlarını etkilemesinden yararlanılarak bilginin alınması ile
 
 ilgili araştırmalar ön plandadır. YSA sisteminde de bilgiler dış çevredeki
-
-194
 
 uyarıcılar ile gelir. Bilginin beyindeki gibi bellekte depolanabilmesi için
 
@@ -425,8 +411,6 @@ genelleme kapasitesini artıran katmanlar gizli katmanlar ve bu
 
 katmanlardaki nöron sayılarıdır. Diğer taraftan YSA gereğinden fazla
 
-195
-
 eğitilirse problemi öğrenmek yerine verileri ezberler. Bu da YSA‟nın
 
 genelleme yapamamasını ve hatalı sonuçlar üretmesine neden olur.
@@ -483,8 +467,6 @@ ark., 2002). Yapılan araştırmalara göre, beyin temelli öğrenme
 biyokimyasal bir değişim olarak açıklanmaktadır. Beyin temelli öğrenme
 
 yaklaşımı ile işlenen derslerde öğrenciler bilgiyi anlamlandırarak kalıcı
-
-196
 
 öğrenmeler edinirler.
 
@@ -543,8 +525,6 @@ yerini alması,
 Beyin temelli öğrenme, öğrencinin sınıf içinde sosyal etkileşimlerle
 
 (yuvarlak masa toplantıları, sınıf toplantıları…) sınıfın bir parçası
-
-197
 
 olduğunu hissettiği, derse katıldığı, duygularının farkında olduğu ve bu
 
@@ -606,8 +586,6 @@ kültürel bilginin artışıyla da etkileşim halindedir. Eğitim açısından
 
 doğurgular: İyi bir öğretim, beynin tüm yönleriyle işleyişini sağlayan
 
-198
-
 öğrenci tecrübelerinin, bir orkestra gibi yönlendirildiği öğretimdir. Bu
 
 nedenle eğitim, bu düzenli yönlendirmenin gerçekleştirilmesini sağlayan
@@ -667,8 +645,6 @@ beynin herhangi bir yolla örüntüleri özetlemesine izin verir
 olmalıdır.
 
  Örüntülemede duygular çok önemlidir. Öğrendiklerimiz; ümit,
-
-199
 
 bireysel beklentilerimizle yanlılık, öz saygı düzeyi ve sosyal
 
@@ -731,8 +707,6 @@ ve mekanik öğrenme için bir sistemler dizisi. Yeniden gözden geçirmeyi
 
 gerektirmeyen ve yaşantıların kısa süreli bellenmesine olanak veren
 
-200
-
 doğal bir uzamsal bellek sistemimiz vardır. Yalıtılmış bir ortamda işleme
 
 konan olgu ve beceriler beyin tarafından farklı bir şekilde yapılandırılır
@@ -793,8 +767,6 @@ dokunsal ve duyuşsal tercihlerini sergilemelerine olanak vermek için
 
 faaliyetlerini kolaylaştırması gerekmektedir.
 
-201
-
 Beyin temelli öğrenmenin ilkeleri en iyi öğrenmenin, gerçek
 
 problemleri çözerek gerçekleşeceğini ileri sürmektedir. Beyin temeli
@@ -853,8 +825,6 @@ YSA‟ların öğretilmesinde kullanılacak girdi/çıktı verilerini detaylı
 YSA‟daki nöronların eğitiminde kullanılacak veriler görselliği
 
 kapsayacak şekilde kodlanmalıdır. Beynin sürekli aktif olması için,
-
-202
 
 eğitim-öğretim sürecinde görsel uyarıcılara yer verilmelidir. Görsel
 
@@ -915,8 +885,6 @@ gerekmektedir.
 Yapay sinir ağları insan beyni örneklenerek geliştirilmiş bir teknoloji
 
 olmasından dolayı iki yönden beyne benzer: öğrenme ve öğrenilen
-
-203
 
 bilginin saklanması. Eğitimde de önemli olan öğrenme ve öğrenilen
 
@@ -980,8 +948,6 @@ New Jersey, U.S.A: Prentice Hall.
 
  Jensen, E. (1998). Teaching with the Brain in Mind. Alexandra,
 
-204
-
 Virginia:
 Association for
 Supervision and
@@ -1031,5 +997,3 @@ Künye:
 Ersoy, Esen; Karal, Ömer, “Yapay Sinir Ağları ve İnsan Beyni”, Ġnsan ve Toplum
 
 Bilimleri AraĢtırmaları Dergisi II, (2012): 188-205.
-
-205
