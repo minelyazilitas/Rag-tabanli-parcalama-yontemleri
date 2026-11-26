@@ -233,3 +233,55 @@ python scripts/inspect_sentence_similarity.py tests/fixtures/semantic_topic_shif
 `--config` ve ortak `--set` seçenekleri desteklenir. Çıktıda cümle/sınır/pencere
 konumları, kosinüs skorları, model sürümü ve önbellek sayıları bulunur.
 [Gerçek BGE-M3 kabul kontrolü](docs/sentence_similarity_review.md).
+
+## 23 — C4 Semantic parçalayıcı
+
+`get_chunker("C4", embedder=ortak_embedder, count_tokens=count_tokens)` komşu
+cümle benzerlikleri düşük olan yerleri aday sınır seçer. `threshold_mode="fixed"`
+ve `threshold=0.5` sabit kosinüs eşiğidir; `threshold_mode="percentile"` ve
+`threshold=20` belgedeki skorların 20. yüzdeliğini kullanır. Varsayılan mod
+yüzdeliktir; eşik verilmezse sabit modda 0.5, yüzdelikte 20 kullanılır. Yalnız
+eşikten küçük skorlar kesilir; eşit skorlar rastgele bölünmez. Bunlar başlangıç
+parametreleridir, deneyler için seçilmiş eşikler değildir. Eşik ayarı yalnız
+doğrulama kümesinde yapılmalıdır.
+
+```python
+from trchunk.chunking import get_chunker
+from trchunk.text import count_tokens
+
+chunker = get_chunker(
+    "C4", embedder=ortak_embedder, count_tokens=count_tokens,
+    chunk_size=512, min_chunk_size=128, overlap=0.1,
+    threshold_mode="percentile", threshold=20, window_size=1,
+)
+chunks = chunker.chunk(doc)
+```
+
+`chunk_size` kesin token üst sınırıdır. Küçük parçalar daha benzer komşuya
+katılır; birleştirme sığmıyorsa komşu sınırları yeniden dengelenir. Alt hedefin
+varsayılanı üst sınırın dörtte biridir. Kısa belge veya cümle sınırı kısıtlarıyla
+alt hedef karşılanamadığında `metadata["min_size_exception"]` bunu açıkça
+belirtir. Küçük parçaların onarımı bir anlam sınırını kaldırabilir; boyut
+sınırları önceliklidir.
+
+Boyutu aşan gruplar cümle sınırından bölünür. Tek cümle de bütçeyi aşarsa
+kelime, tek kelime de aşarsa kaynak karakter sınırlarına inilir; metin kırpılmaz.
+Bu parçalar `has_sentence_fragment=True` taşır. Overlap önceki parçanın tam
+birimlerini kullanır; token bütçesi doluysa azaltılır veya atlanır.
+`token_count`, `base_start_char`, `overlap_token_count`, seçilen eşik ve kesme
+nedeni metadata'dadır. `is_semantic_boundary` sınırın anlamsal eşik koşulunu
+sağladığını, `boundary_rebalanced` o sınırın boyut dengelemesi sırasında
+eklendiğini ayrı ayrı belirtir. İkisi de doğru olabilir; bu durumda
+`split_reason="min_size_rebalance"` üretim nedenini korur. Belge sonunda iki
+alan da yanlıştır ve neden `document_end` olur.
+`chunk.text` daima özgün kaynak aralığıdır; `overlap=0`
+iken parçalar birleştirildiğinde kaynak birebir elde edilir. Ortak model ve
+tokenizer çağırandan gelir; C4 ayrı model/tokenizer oluşturmaz.
+
+Bir metni elle kontrol etmek için:
+
+```sh
+python scripts/inspect_semantic_chunks.py tests/fixtures/semantic_topic_shift.txt --chunk-size 128 --min-chunk-size 16 --overlap 0 --threshold-mode fixed --threshold 0.5 --output results/c4_review/topic.json
+```
+
+[C4 kabul kaydı ve kontrol sınırları](docs/c4_review.md).
