@@ -44,6 +44,7 @@ class _Builder:
 
         self.count = count
         self.units: list[_Unit] = []
+        self.rebalanced_cuts: set[int] = set()
 
     def size(self, item: _Range) -> int:
         return self.count(self.units[item.lo].start, self.units[item.hi - 1].end)
@@ -113,6 +114,7 @@ class _Builder:
                 i = max(0, a - 1)
             elif balanced:
                 _, a, b, left, right = min(balanced, key=lambda item: item[:3])
+                self.rebalanced_cuts.add(self.units[right.lo].start)
                 ranges[a:b + 1] = [left, right]
                 i = max(0, a - 1)
             else:
@@ -138,6 +140,7 @@ class _Builder:
                         options.append((received, -donated, cut, left, right))
                 if options:
                     _, _, _, left, right = min(options, key=lambda item: item[:3])
+                    self.rebalanced_cuts.add(self.units[right.lo].start)
                     ranges[a:b + 1] = [left, right]
         return ranges
 
@@ -154,7 +157,6 @@ class _Builder:
         for start, end in profile.sentence_spans:
             self.units.extend(self.split_sentence(start, end))
         ranges = self.initial_ranges(semantic_cuts)
-        initial_cuts = {self.units[item.hi - 1].end for item in ranges}
         ranges = self.repair_small(ranges, strengths)
         chunks = []
         overlap_budget = int(c.chunk_size * c.overlap)
@@ -170,8 +172,10 @@ class _Builder:
                         break
             start = self.units[lo].start
             tokens = self.count(start, end)
+            is_semantic = end in semantic_cuts
+            rebalanced = end in self.rebalanced_cuts
             reason = "document_end" if end == len(self.text) else (
-                "semantic" if end in semantic_cuts else "max_size" if end in initial_cuts else "min_size_rebalance"
+                "min_size_rebalance" if rebalanced else "semantic" if is_semantic else "max_size"
             )
             exception = None
             if tokens < c.min_chunk_size:
@@ -185,6 +189,7 @@ class _Builder:
                 has_sentence_fragment=any(unit.fragmented for unit in self.units[lo:item.hi]),
                 threshold_mode=c.threshold_mode, threshold=c.threshold, selected_threshold=cutoff,
                 window_size=c.window_size, split_reason=reason, boundary_similarity=strengths.get(end),
+                is_semantic_boundary=is_semantic, boundary_rebalanced=rebalanced,
             ))
         return chunks
 

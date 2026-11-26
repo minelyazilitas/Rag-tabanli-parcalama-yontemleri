@@ -86,3 +86,25 @@ ortak modelin `max_seq_length` sınırına tabidir; çıktı parçaları ise kay
 metni tam olarak korur. Alt hedef onarımı anlam sınırını kaldırabilir ve
 istenen overlap oranı bütçe nedeniyle gerçekleşmeyebilir; gerçek değerler
 metadata'da bulunur.
+
+## İnceleme sonrası kesme nedeni ayrımı
+
+Selim'in PR #126 incelemesindeki analiz notuna göre metadata ayrıştırıldı.
+`is_semantic_boundary`, son sınırın orijinal benzerlik/eşik koşulunu sağlayıp
+sağlamadığını gösterir. `boundary_rebalanced`, bu kaynak konumuna boyut
+dengelemesi sırasında bir sınır eklenmiş olduğunu kaydeder. Önceden kaldırılan
+anlamsal bir aday aynı konumda yeniden eklense de dengeleme bilgisi korunur.
+İki alan birlikte doğruysa `split_reason` artık `min_size_rebalance` olur;
+anlamsal nitelik ayrı alandan okunur. Sıradan anlamsal, üst boyut ve belge sonu
+nedenleri aynı kalır. Bu alanlar parçanın bitiş sınırını açıklar; overlap
+başlangıcını değil.
+
+Parça aralıkları, metin, token hesabı, model çağrıları ve 4096 öğelik sayaç
+önbelleği değiştirilmedi. Geriye dönük tüketiciler için tek davranış farkı,
+dengelemeyle yeniden eklenen anlamsal adayın `split_reason` değeridir.
+Yeni regresyon bu çakışmayı gerçekten üreten bir bölme akışını kapsar;
+307 test ve Ruff geçti.
+`2e52da2` sürümüyle 250 üretilmiş durumda karşılaştırmada parça sayısı,
+aralık, metin, kimlik ve token/overlap/eşik metadata'sı aynı kaldı. 11 kesme
+nedeni dengeleme geçmişini gösterecek şekilde düzeldi; iki yeni alan dışında
+diğer metadata değişmedi.

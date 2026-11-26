@@ -62,6 +62,11 @@ def test_konu_degisiminden_boler_ve_tekrar_deterministiktir(mode, threshold):
     assert "C4" in available_chunkers()
     assert len(result) == 2 and result[1].text.startswith("Hamur")
     assert result[0].metadata["split_reason"] == "semantic"
+    assert result[0].metadata["is_semantic_boundary"] is True
+    assert result[0].metadata["boundary_rebalanced"] is False
+    assert result[-1].metadata["split_reason"] == "document_end"
+    assert result[-1].metadata["is_semantic_boundary"] is False
+    assert result[-1].metadata["boundary_rebalanced"] is False
     assert result[0].metadata["boundary_similarity"] == 0
     assert c.chunk(doc) == result
     check(doc, result, 32)
@@ -117,6 +122,8 @@ def test_buyuk_parca_cumle_sinirindan_bolunur():
     assert [words(c.text) for c in result] == [6, 6]
     assert not any(c.metadata["has_sentence_fragment"] for c in result)
     assert result[0].metadata["split_reason"] == "max_size"
+    assert result[0].metadata["is_semantic_boundary"] is False
+    assert result[0].metadata["boundary_rebalanced"] is False
     check(doc, result, 6)
 
 
@@ -128,7 +135,25 @@ def test_kucuk_parca_birlestirilemiyorsa_komsu_siniri_dengelenir():
     ).chunk(doc)
     assert [words(c.text) for c in result] == [4, 6]
     assert result[0].metadata["split_reason"] == "min_size_rebalance"
+    assert result[0].metadata["is_semantic_boundary"] is False
+    assert result[0].metadata["boundary_rebalanced"] is True
     check(doc, result, 8)
+
+
+def test_dengeleme_anlamsal_adaya_donunce_kesme_nedeni_kaybolmaz():
+    doc, splitter = make_parts([2, 2, 2])
+    result = chunker(
+        chunk_size=4, min_chunk_size=3, threshold_mode="fixed", threshold=0.5,
+        embedder=TopicEmbedder([[1, 0], [0, 1], [1, 0]]), sentence_splitter=splitter,
+    ).chunk(doc)
+    # İlk iki parça birleştirilir, sonra sondaki küçük parça için sınır tekrar
+    # ilk anlamsal adaya taşınır. Eşik niteliği ve üretim nedeni ayrıdır.
+    assert [words(c.text) for c in result] == [2, 4]
+    assert result[0].metadata["is_semantic_boundary"] is True
+    assert result[0].metadata["boundary_rebalanced"] is True
+    assert result[0].metadata["split_reason"] == "min_size_rebalance"
+    assert result[0].metadata["boundary_similarity"] == 0
+    check(doc, result, 4)
 
 
 def test_cumle_sinirinda_saglanamayan_alt_hedef_acik_isaretlenir():

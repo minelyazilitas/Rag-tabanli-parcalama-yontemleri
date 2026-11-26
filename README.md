@@ -269,7 +269,12 @@ kelime, tek kelime de aşarsa kaynak karakter sınırlarına inilir; metin kırp
 Bu parçalar `has_sentence_fragment=True` taşır. Overlap önceki parçanın tam
 birimlerini kullanır; token bütçesi doluysa azaltılır veya atlanır.
 `token_count`, `base_start_char`, `overlap_token_count`, seçilen eşik ve kesme
-nedeni metadata'dadır. `chunk.text` daima özgün kaynak aralığıdır; `overlap=0`
+nedeni metadata'dadır. `is_semantic_boundary` sınırın anlamsal eşik koşulunu
+sağladığını, `boundary_rebalanced` o sınırın boyut dengelemesi sırasında
+eklendiğini ayrı ayrı belirtir. İkisi de doğru olabilir; bu durumda
+`split_reason="min_size_rebalance"` üretim nedenini korur. Belge sonunda iki
+alan da yanlıştır ve neden `document_end` olur.
+`chunk.text` daima özgün kaynak aralığıdır; `overlap=0`
 iken parçalar birleştirildiğinde kaynak birebir elde edilir. Ortak model ve
 tokenizer çağırandan gelir; C4 ayrı model/tokenizer oluşturmaz.
 
