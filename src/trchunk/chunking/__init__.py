@@ -1,6 +1,6 @@
 # Yöntem dosyaları burada import edilir ki @register çalışıp kayda girsinler.
 # Yeni yöntem eklerken buraya bir satır ekleyin.
-from trchunk.chunking import dummy, semantic, structure  # noqa: F401
+from trchunk.chunking import dummy, fixed, semantic, structure  # noqa: F401
 from trchunk.chunking.base import BaseChunker, check_chunks
 from trchunk.chunking.registry import available_chunkers, get_chunker, register
 
