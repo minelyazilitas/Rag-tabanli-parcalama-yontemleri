@@ -109,12 +109,49 @@ def test_sayac_parcada_fazla_sayarsa_parca_kisaltilir():
         assert b.metadata["token_start"] == a.metadata["token_end"] - 2
 
 
-def test_hic_sigmayan_tokenda_bile_ilerler():
-    # Sayaç her şeyi sınırdan büyük sayarsa sonsuz döngüye girmeden tek token'lık parçalar üretir
+def test_sigmayan_birimde_sinir_asilmaz_acik_hata_verilir():
+    # Sayaç tek token'ı bile sınırdan büyük sayarsa sınırı aşan parça dönmez, hata verilir
     d = doc(words(5))
-    chunks = c1(chunk_size=1, count_tokens=lambda t: 2).chunk(d)
-    assert len(chunks) == 5
-    check_chunks(d, chunks)
+    with pytest.raises(ValueError, match="chunk_size artırılmalı"):
+        c1(chunk_size=1, count_tokens=lambda t: 2).chunk(d)
+
+
+def bge_like_offsets(text):
+    """BGE-M3 gibi: tek başına duran 'ğ' kelimesi ['▁', 'ğ'] olarak, aynı (s, e) ile iki token."""
+    out = []
+    for m in re.finditer(r"\S+", text):
+        span = (m.start(), m.end())
+        out.extend([span, span] if m.group() == "ğ" else [span])
+    return out
+
+
+def bge_like_count(text):
+    return len(bge_like_offsets(text))
+
+
+def test_ayni_konumu_paylasan_tokenlar_ayrilmaz_bos_parca_yok():
+    d = doc("ğ a ğ b ğ ğ c")
+    for size in (2, 3, 4):
+        for overlap in (0.0, 0.34):
+            chunks = c1(chunk_size=size, overlap=overlap, token_offsets=bge_like_offsets, count_tokens=bge_like_count).chunk(d)
+            check_chunks(d, chunks)
+            assert all(c.text.strip() for c in chunks)  # boş parça yok
+            assert all(bge_like_count(c.text) <= size for c in chunks)
+            # aynı karakteri paylaşan iki token hiçbir zaman farklı parçalara düşmüyor
+            offs = bge_like_offsets(d.text)
+            for c in chunks:
+                for k in (c.metadata["token_start"], c.metadata["token_end"]):
+                    assert k in (0, len(offs)) or offs[k][0] >= offs[k - 1][1]
+            if overlap == 0.0:
+                assert "".join(c.text for c in chunks) == d.text  # kapsama tam
+
+
+def test_ayni_konumlu_birim_sinira_sigmazsa_hata():
+    # 'ğ' iki token; chunk_size=1 ile bölünemez -> boş parça veya sınır aşımı yerine hata
+    with pytest.raises(ValueError, match="chunk_size artırılmalı"):
+        c1(chunk_size=1, token_offsets=bge_like_offsets, count_tokens=bge_like_count).chunk(doc("ğ"))
+    chunks = c1(chunk_size=2, token_offsets=bge_like_offsets, count_tokens=bge_like_count).chunk(doc("ğ"))
+    assert [c.text for c in chunks] == ["ğ"] and chunks[0].metadata["token_count"] == 2
 
 
 def test_varsayilan_olarak_ortak_tokenizeri_kullanir():
