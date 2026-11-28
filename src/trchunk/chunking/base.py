@@ -17,6 +17,11 @@ class BaseChunker(ABC):
         self.chunk_size = chunk_size  # token cinsinden
         self.overlap = overlap  # chunk_size'ın oranı olarak
 
+    @property
+    def overlap_tokens(self) -> int:
+        """Overlap'in token karşılığı (aşağı yuvarlanır). C1 ve C2 aynı hesabı kullanır."""
+        return int(self.chunk_size * self.overlap)
+
     @abstractmethod
     def chunk(self, doc: Document) -> list[Chunk]:
         """Belgeyi parçalara böler. Parçalar metindeki sıraya göre dönmeli."""
