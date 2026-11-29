@@ -4,6 +4,11 @@ Projenin Türkçe cümle bölücüsünden (text/sentences.py) gelen cümleler, t
 chunk_size'ı aşmadığı sürece aynı parçada biriktirilir. Parça sınırları her zaman cümle
 sınırına düşer; cümle ortadan bölünmez. Belge tek parçaya sığıyorsa bölünmez.
 
+Belge yapısına (paragraf, madde, başlık) bakılmaz (karar): chunk_size'a sığan bir yönetmelik
+maddesi de iki parçaya düşebilir (DOGUS-LIS'te 512 token'da sığan 41 maddenin 11'i). Maddeyi
+bütün tutmak C5'in (structure-aware) işidir; C3 yapı bilgisi kullanırsa iki yöntemin
+karşılaştırmadaki farkı bulanıklaşır. C3 yalnız "cümle bölünmez" garantisini ölçer.
+
 Tek bir cümle chunk_size'tan uzunsa (karar):
   Sert boyut sınırı cümle bütünlüğünden önce gelir. Böyle bir cümle tek başına, kelime
   aralarından bölünür (kelime de sığmazsa karakterlerden) ve parçaları yalnız birbirleriyle
