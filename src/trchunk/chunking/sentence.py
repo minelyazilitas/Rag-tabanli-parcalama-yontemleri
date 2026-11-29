@@ -54,6 +54,7 @@ class SentenceChunker(BaseChunker):
 
             count_tokens = tokens.count_tokens
         self.count_tokens = count_tokens
+        self.sentence_split = sentence_split
         self.levels = [("sentence", sentence_splitter(sentence_split)), ("word", split_words)]
 
     def chunk(self, doc: Document) -> list[Chunk]:
@@ -67,9 +68,21 @@ class SentenceChunker(BaseChunker):
                 token_count=p.token_count,
                 base_start_char=p.base_start,
                 overlap_token_count=p.overlap_token_count,
-                sentence_count=sum(u.level in ("sentence", "document") for u in p.units),
+                sentence_count=sum(self._sentences_in(doc.text, u) for u in p.units),
                 sentence_fragment=any(u.level in FRAGMENT_LEVELS for u in p.units),
                 chunk_size=self.chunk_size,
             )
             for i, p in enumerate(packed)
         ]
+
+    def _sentences_in(self, text: str, unit) -> int:
+        """sentence_count: parçaya yeni giren tam cümle sayısı.
+
+        Overlap olarak tekrar edilen cümleler sayılmaz (onlar önceki parçada sayıldı), böylece
+        bütün parçaların toplamı belgenin cümle sayısına eşittir. Uzun cümlenin parçaları
+        (sentence_fragment) 0 sayılır. Belge tek parçaya sığınca paketleyici cümle bölücüyü hiç
+        çağırmadan tek "document" birimi döndürür; o durumda sayı aynı bölücüyle ayrıca hesaplanır.
+        """
+        if unit.level == "document":
+            return len(self.sentence_split(text[unit.start:unit.end]))
+        return 1 if unit.level == "sentence" else 0

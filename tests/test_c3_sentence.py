@@ -51,6 +51,24 @@ def test_tek_cumlelik_belge():
     assert chunks[0].metadata["sentence_fragment"] is False
 
 
+def test_sigan_cok_cumleli_belgede_gercek_cumle_sayisi():
+    # #129: belge tek parçaya sığınca paketleyici tek "document" birimi döndürüyor; sayı yine de gerçek olmalı
+    d = doc("Öğrenci bugün geldi. Başvuru yarın yapılacak. Sonuç sonra açıklanacak.")
+    chunks = c3(chunk_size=512).chunk(d)
+    assert len(chunks) == 1
+    assert chunks[0].metadata["sentence_count"] == len(split_sentences(d.text)) == 3
+
+
+@pytest.mark.parametrize("overlap", [0.0, 0.4])
+def test_cumle_sayilari_toplami_belgedeki_cumle_sayisi(overlap):
+    # Overlap'le tekrar edilen cümleler ikinci kez sayılmıyor, uzun cümle parçaları 0 sayılıyor
+    d = doc(" ".join([sentence(3, "a"), sentence(4, "b"), sentence(25, "u"), sentence(2, "c"), sentence(5, "d")]))
+    chunks = c3(chunk_size=10, overlap=overlap).chunk(d)
+    check_chunks(d, chunks)
+    assert sum(c.metadata["sentence_count"] for c in chunks) == len(split_sentences(d.text)) - 1
+    assert all(c.metadata["sentence_count"] == 0 for c in chunks if c.metadata["sentence_fragment"])
+
+
 def test_cumleler_biriktirilir_sinirlar_cumle_basinda():
     d = doc(" ".join(sentence(n, f"s{i}") for i, n in enumerate([3, 4, 2, 5, 3, 6, 2, 4])))
     chunks = c3(chunk_size=10).chunk(d)
