@@ -41,12 +41,45 @@ def test_chunk_offsets(method):
     assert "".join(chunk.text for chunk in chunks) == doc.text
 
 
+class SemanticFakeEmbedder:
+    def embed_passages(self, texts):
+        return np.array([
+            [1.0, 0.0] if "Elma" in text else [0.0, 1.0]
+            for text in texts
+        ])
+
+
 def test_c4_size_limits():
-    doc = Document("size", "Bir iki üç dört. " * 9)
-    chunks = make_chunker("C4").chunk(doc)
-    assert len(chunks) > 1
-    for chunk in chunks:
+    doc = Document(
+        "size",
+        "Elma kırmızı. Araba yolda gidiyor. "
+        "Araba hızlı ilerliyor. Araba durakta bekliyor.",
+    )
+
+    def run(minimum):
+        return get_chunker(
+            "C4",
+            chunk_size=12,
+            overlap=0,
+            count_tokens=count_words,
+            embedder=SemanticFakeEmbedder(),
+            min_chunk_size=minimum,
+            threshold_mode="fixed",
+            threshold=0.5,
+            window_size=1,
+        ).chunk(doc)
+
+    small = run(1)
+    repaired = run(3)
+
+    assert len(small) == 2
+    assert count_words(small[0].text) == 2
+    assert len(repaired) == 1
+
+    for chunk in repaired:
         assert 3 <= count_words(chunk.text) <= 12
+
+    assert "".join(c.text for c in repaired) == doc.text
 
 
 def test_c5_article_integrity():
