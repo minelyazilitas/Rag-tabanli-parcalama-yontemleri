@@ -7,7 +7,7 @@ import time
 from dataclasses import asdict
 from pathlib import Path
 
-from trchunk.chunking.adaptive import DEFAULT_POLICY, AdaptiveChunker
+from trchunk.chunking.adaptive import DEFAULT_COMPONENTS, DEFAULT_POLICY, AdaptiveChunker
 from trchunk.config import add_config_args, config_from_args, load_config
 from trchunk.data.dataset import load_documents
 from trchunk.retrieval import Embedder
@@ -21,6 +21,7 @@ def main():
     parser.add_argument("--output-dir", type=Path, default=Path("results/c6_selection"))
     parser.add_argument("--chunk-size-cap", type=int)
     parser.add_argument("--selections-only", action="store_true", help="Parça üretmeden yalnız kararları kaydet")
+    parser.add_argument("--disable-component", action="append", default=[], choices=sorted(DEFAULT_COMPONENTS))
     args = parser.parse_args()
     if args.output_dir.exists():
         raise ValueError("Çıktı klasörü zaten var; kayıtları korumak için yeni bir --output-dir seçin")
@@ -33,6 +34,7 @@ def main():
     try:
         chunker = AdaptiveChunker(
             policy=policy, chunk_size=args.chunk_size_cap, embedder=embedder,
+            components={name: False for name in args.disable_component},
             similarity_threshold=cfg["features"]["similarity_threshold"], window_size=cfg["features"]["window_size"],
         )
         decisions, chunks, table = [], [], []
@@ -48,7 +50,8 @@ def main():
             print(f"{doc.doc_id}: {decision.method}, {decision.chunk_size} token, {row['elapsed_seconds']:.2f} saniye", flush=True)
             decisions.append(row)
             table.append({
-                **{key: value for key, value in row.items() if key != "features"},
+                **{key: value for key, value in row.items() if key not in ("features", "components")},
+                **{f"component_{name}": enabled for name, enabled in row["components"].items()},
                 **{key: row["features"][key] for key in (
                     "structural_density", "table_ratio", "topic_transition_density", "token_count", "sentence_count",
                 )},

@@ -94,7 +94,7 @@ Yanlış yöntem, bilinmeyen özellik/karşılaştırma, boş koşul, tekrarlı 
 adı, sonlu olmayan eşik ve geçersiz boyutlar ilk model çağrısından önce
 reddedilir. Kaynak sınırı veya model hatası gizlenmez; çağırana iletilir.
 
-Toplam **469 test ve Ruff** başarılıdır. Bağımsız incelemede ek hata
+29. görevin ilk kabulünde **469 test ve Ruff** başarılıydı. Bağımsız incelemede ek hata
 bulunmadı: üç alt yöntemi ayrı ayrı zorlayan 135 boyut/overlap/metin
 koşulu ve gerçek BGE-M3 tokenizer'ıyla Türkçe/emoji/CRLF içeren 36 koşul
 geçti. Bu ek koşullarda embedding'ler sahtedir. Windows CI'da CLI testinin
@@ -133,7 +133,8 @@ WIKI-ZWEIG yeniden çalıştırıldığında ilk koşuyla karar ve parçalar bir
 aynıydı; son embedding çağrısında 311 önbellek isabeti ve sıfır hesaplama
 görüldü, önbellek büyümedi.
 
-Politika SHA-256:
+29. görevin ilk gerçek koşusundaki politika SHA-256 (bileşen anahtarları
+eklenmeden önceki kayıt):
 `ad37132649ef06e6b3d9399c8f41ad9e01d4996935467955900ae119f20d37d9`.
 Kayıtlar `results/c6_actual_20261130` altında `run.json`, `selections.csv`,
 `decisions.jsonl`, `chunks.jsonl` ve `validation.json` içindedir; Git'e
@@ -152,5 +153,8 @@ sonra paylaşılır, cümle önbelleği belgeler arasında da kullanılır. Bunl
 bu cihaz/batch/önbellek koşulunun ölçümleridir; önceki 42 saniyelik Titanic
 incelemesiyle doğrudan karşılaştırma veya hız garantisi değildir.
 
-Bu görev C6 bileşenlerini kapatma seçeneklerini veya retrieval/yanıt
-deneyini içermez. Bunlar 30 ve sonraki görevlerdedir.
+30. görevin bileşen anahtarları aynı PR'a eklenmiştir; bütün bileşenler
+açıkken önceki kaynak parçaları ve yöntem/boyut seçimleri korunur. Yeni
+karar kayıtları bileşen durumunu içerdiğinden politika hash'i de bu
+alanları kapsar. [Bileşen kapatma tanımları ve kabul kaydı](c6_components_review.md).
+Retrieval/yanıt deneyleri sonraki görevlerdedir.

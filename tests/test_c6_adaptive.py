@@ -224,7 +224,8 @@ def cli_module():
 
 
 @pytest.mark.parametrize("only_decisions", [False, True])
-def test_cli_exports_table_logs_model_binding_and_closes_cache(tmp_path, monkeypatch, only_decisions):
+@pytest.mark.parametrize("disable", [None, "semantic_transitions"])
+def test_cli_exports_table_logs_model_binding_and_closes_cache(tmp_path, monkeypatch, only_decisions, disable):
     script = cli_module()
     doc = topic_doc()
     (tmp_path / "doc.txt").write_text(doc.text, encoding="utf-8")
@@ -250,14 +251,21 @@ def test_cli_exports_table_logs_model_binding_and_closes_cache(tmp_path, monkeyp
     monkeypatch.setattr(script.Embedder, "from_config", lambda cfg: model_configs.append(cfg) or emb)
     args = ["inspect_adaptive_chunks.py", "--input", str(manifest), "--output-dir", str(out), "--chunk-size-cap", "10",
             "--set", "embedding.model=other-model", "--set", "embedding.revision=other-revision"]
+    if disable:
+        args += ["--disable-component", disable]
     monkeypatch.setattr(sys, "argv", args + (["--selections-only"] if only_decisions else []))
     script.main()
     with (out / "selections.csv").open(encoding="utf-8-sig") as handle:
         row = next(csv.DictReader(handle))
-    assert row["method"] == "C4" and row["chunk_size"] == "10"
+    assert row["method"] == ("C2" if disable else "C4") and row["chunk_size"] == "10"
     decision = json.loads((out / "decisions.jsonl").read_text(encoding="utf-8"))
     assert decision["features"]["token_count"] == 18
-    assert decision["strategy_rule"] == "topic_transitions"
+    assert decision["strategy_rule"] == ("fallback" if disable else "topic_transitions")
+    assert decision["components"]["semantic_transitions"] is (disable is None)
+    if disable:
+        assert emb.calls == []
+        assert decision["features"]["topic_transition_density"] is None
+        assert row["component_semantic_transitions"] == "False"
     assert loaded == [("other-model", "other-revision")]
     assert model_configs[0]["embedding"]["model"] == "other-model"
     assert closed == [True]

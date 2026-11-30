@@ -30,7 +30,8 @@ def extract_features(
     count_tokens: Callable[[str], int] = shared_count_tokens,
     similarity_threshold: float | None = None,
     window_size: int | None = None,
-) -> dict[str, str | int | float | bool]:
+    include_semantic: bool = True,
+) -> dict[str, str | int | float | bool | None]:
     """Yapı, uzunluk, tablo ve konu geçişi özellikleri; strateji seçmez.
 
     Geçiş, komşu cümle kosinüsünün eşikten küçük olmasıdır (eşitlik dahil
@@ -40,7 +41,11 @@ def extract_features(
     dolgu değeridir; sentence_boundary_count ile birlikte kullanılmalıdır.
     Modeli ve önbelleğini kontrol etmek isteyen çağıran ortak Embedder'ını
     verir. Verilmezse süreç boyunca aynı varsayılan Embedder paylaşılır.
+    include_semantic=False ise model çağrılmaz; ölçülmeyen geçiş sayısı,
+    yoğunluğu ve ortalama benzerlik None döner. Sınır sayısı yine n-1'dir.
     """
+    if not isinstance(include_semantic, bool):
+        raise ValueError("include_semantic bir boolean olmalı")
     if similarity_threshold is None or window_size is None:
         cfg = load_config()["features"]
         if similarity_threshold is None:
@@ -58,7 +63,7 @@ def extract_features(
     spans = split_sentences(doc.text) if doc.text.strip() else []
     features = document_statistics(doc, count_tokens=count_tokens, sentence_spans=spans)
     scores: tuple[float, ...] = ()
-    if len(spans) > 1:
+    if include_semantic and len(spans) > 1:
         profile = sentence_similarities(
             doc, embedder if embedder is not None else _default_embedder(),
             window_size=window_size, sentence_splitter=lambda _: spans,
@@ -66,10 +71,10 @@ def extract_features(
         scores = profile.similarities
     transitions = sum(score < similarity_threshold for score in scores)
     features.update({
-        "sentence_boundary_count": len(scores),
-        "topic_transition_count": transitions,
-        "topic_transition_density": transitions / len(scores) if scores else 0.0,
-        "mean_sentence_similarity": sum(scores) / len(scores) if scores else 0.0,
+        "sentence_boundary_count": max(0, len(spans) - 1),
+        "topic_transition_count": transitions if include_semantic else None,
+        "topic_transition_density": (transitions / len(scores) if scores else 0.0) if include_semantic else None,
+        "mean_sentence_similarity": (sum(scores) / len(scores) if scores else 0.0) if include_semantic else None,
         "similarity_threshold": float(similarity_threshold),
         "similarity_window_size": window_size,
     })

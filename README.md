@@ -87,6 +87,19 @@ python scripts/inspect_adaptive_chunks.py --output-dir results/c6_run
 Komut belge başına seçim tablosunu, karar günlüğünü ve kaynak parçalarını
 üretir. Kurallar, ayarlar ve sınırlar [C6 seçim kaydında](docs/c6_selection_review.md).
 
+C6'nın beş bileşeni `configs/c6.yaml` içindeki `components` alanından,
+API'deki kısmi `components` sözlüğünden veya komut satırından kapatılabilir:
+
+```python
+chunker = get_chunker("C6", embedder=embedder, components={"semantic_transitions": False})
+```
+
+```sh
+python scripts/inspect_adaptive_chunks.py --disable-component semantic_transitions --output-dir results/c6_without_semantic
+```
+
+Kapatma davranışları ve kabul kontrolleri [30. görev kaydında](docs/c6_components_review.md).
+
 ## Belge yapısını inceleme (#74)
 
 `trchunk.text.structure.parse_structure(doc)`, temizlenmiş `Document` nesnesinden

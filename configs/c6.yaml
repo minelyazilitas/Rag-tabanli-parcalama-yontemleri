@@ -2,8 +2,15 @@
 # İlk eşleşme kazanır. Kategori, belge adı veya sorgu bilgisi kullanılmaz.
 c6:
   fallback_method: C2
+  fixed_method: C2
   default_chunk_size: 512
   overlap: 0.1
+  components:
+    structural_boundaries: true  # A1
+    semantic_transitions: true   # A2
+    adaptive_size: true          # A3
+    overlap: true                # A4
+    strategy_selection: true     # A5
   strategy_rules:
     - name: structural_document
       when:
