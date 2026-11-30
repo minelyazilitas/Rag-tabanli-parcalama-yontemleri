@@ -97,7 +97,9 @@ reddedilir. Kaynak sınırı veya model hatası gizlenmez; çağırana iletilir.
 Toplam **469 test ve Ruff** başarılıdır. Bağımsız incelemede ek hata
 bulunmadı: üç alt yöntemi ayrı ayrı zorlayan 135 boyut/overlap/metin
 koşulu ve gerçek BGE-M3 tokenizer'ıyla Türkçe/emoji/CRLF içeren 36 koşul
-geçti. Bu ek koşullarda embedding'ler sahtedir.
+geçti. Bu ek koşullarda embedding'ler sahtedir. Windows CI'da CLI testinin
+UTF-8 çıktıyı varsayılan sistem kodlamasıyla okuduğu görüldü; testte dosya
+okumaları açıkça UTF-8 yapıldı. Üretim dosya yazımı zaten UTF-8'dir.
 
 ## 60 belgede gerçek model kontrolü
 

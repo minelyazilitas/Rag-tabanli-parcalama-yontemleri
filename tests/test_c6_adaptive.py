@@ -255,7 +255,7 @@ def test_cli_exports_table_logs_model_binding_and_closes_cache(tmp_path, monkeyp
     with (out / "selections.csv").open(encoding="utf-8-sig") as handle:
         row = next(csv.DictReader(handle))
     assert row["method"] == "C4" and row["chunk_size"] == "10"
-    decision = json.loads((out / "decisions.jsonl").read_text())
+    decision = json.loads((out / "decisions.jsonl").read_text(encoding="utf-8"))
     assert decision["features"]["token_count"] == 18
     assert decision["strategy_rule"] == "topic_transitions"
     assert loaded == [("other-model", "other-revision")]
@@ -264,10 +264,10 @@ def test_cli_exports_table_logs_model_binding_and_closes_cache(tmp_path, monkeyp
     if only_decisions:
         assert not (out / "chunks.jsonl").exists()
     else:
-        chunks = [json.loads(line) for line in (out / "chunks.jsonl").read_text().splitlines()]
+        chunks = [json.loads(line) for line in (out / "chunks.jsonl").read_text(encoding="utf-8").splitlines()]
         assert "".join(c["text"] for c in chunks) == doc.text
         assert all(c["metadata"]["method"] == "C6" for c in chunks)
-    run = json.loads((out / "run.json").read_text())
+    run = json.loads((out / "run.json").read_text(encoding="utf-8"))
     assert run["policy_sha256"] == decision["policy_sha256"]
 
 
@@ -279,4 +279,4 @@ def test_cli_preserves_existing_output_before_loading_model(tmp_path, monkeypatc
     monkeypatch.setattr(script, "load_tokenizer", lambda *args: pytest.fail("Çıktı çakışması önce yakalanmalı"))
     with pytest.raises(ValueError, match="zaten var"):
         script.main()
-    assert marker.read_text() == "keep"
+    assert marker.read_text(encoding="utf-8") == "keep"
