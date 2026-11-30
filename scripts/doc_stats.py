@@ -81,7 +81,7 @@ def analyze_document(doc):
     stats["numeric_heading_count"] = len(numeric_headings)
     stats["table_caption_count"] = len(table_captions)
     stats["has_table_caption"] = bool(table_captions)
-    stats["has_table"] = stats["table_caption_count"] > 0
+    stats["has_table"] = structure_stats["table"] > 0 or stats["table_caption_count"] > 0
 
     stats.update(structure_stats)
     return stats
