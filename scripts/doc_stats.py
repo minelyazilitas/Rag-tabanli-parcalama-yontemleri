@@ -4,22 +4,10 @@ import re
 from pathlib import Path
 from statistics import mean
 
-from transformers import AutoTokenizer
-
-from trchunk.core import Document
 from trchunk.data.dataset import load_documents
+from trchunk.text import count_tokens
+from trchunk.text.sentences import split_sentences
 from trchunk.text.structure import parse_structure
-
-
-def count_tokens(text, tokenizer):
-    return len(
-        tokenizer(
-            text,
-            add_special_tokens=False,
-            truncation=False,
-            verbose=False
-        )["input_ids"]
-    )
 
 
 def count_paragraphs(text):
@@ -28,8 +16,7 @@ def count_paragraphs(text):
 
 
 def count_sentences(text):
-    sentences = re.split(r"[.!?]+\s+(?=[A-ZÇĞİÖŞÜ])", text)
-    return len([s for s in sentences if s.strip()])
+    return len(split_sentences(text))
 
 
 def average_sentence_length(text):
@@ -39,9 +26,7 @@ def average_sentence_length(text):
     return len(text.split()) / sentences
 
 
-def count_structure_blocks(text):
-    doc = Document("stats", text)
-    root = parse_structure(doc)
+def count_structure_blocks(root):
 
     kinds = [
         "heading",
@@ -61,15 +46,16 @@ def count_structure_blocks(text):
     }
 
 
-def analyze_document(doc, tokenizer):
+def analyze_document(doc):
     text = doc.text
-    structure_stats = count_structure_blocks(text)
+    root = parse_structure(doc)
+    structure_stats = count_structure_blocks(root)
 
     stats = {
         "doc_id": doc.doc_id,
         "category": doc.category,
         "char_count": len(text),
-        "token_count": count_tokens(text, tokenizer),
+        "token_count": count_tokens(text),
         "paragraph_count": count_paragraphs(text),
         "sentence_count": count_sentences(text),
         "average_sentence_length": average_sentence_length(text),
@@ -78,7 +64,7 @@ def analyze_document(doc, tokenizer):
 
     headings = [
         node.label
-        for node in parse_structure(doc).iter_blocks()
+        for node in root.iter_blocks()
         if node.kind == "heading"
     ]
 
@@ -152,21 +138,15 @@ def main():
         description="Belge istatistiklerini hesaplar."
     )
 
-    parser.add_argument("--tokenizer", required=True)
     parser.add_argument("--input", default="data/documents.jsonl")
     parser.add_argument("--output-dir", default="results")
 
     args = parser.parse_args()
 
-    tokenizer = AutoTokenizer.from_pretrained(
-        args.tokenizer,
-        local_files_only=False
-    )
-
     documents = load_documents(args.input)
 
     rows = [
-        analyze_document(doc, tokenizer)
+        analyze_document(doc)
         for doc in documents
     ]
 
