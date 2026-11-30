@@ -1,11 +1,12 @@
+import argparse
 import csv
 import re
-import argparse
 from pathlib import Path
 from statistics import mean
 
-from trchunk.core import Document
 from transformers import AutoTokenizer
+
+from trchunk.core import Document
 from trchunk.data.dataset import load_documents
 from trchunk.text.structure import parse_structure
 
@@ -27,7 +28,7 @@ def count_paragraphs(text):
 
 
 def count_sentences(text):
-    sentences = re.split(r"[.!?]+", text)
+    sentences = re.split(r"[.!?]+\s+(?=[A-ZÇĞİÖŞÜ])", text)
     return len([s for s in sentences if s.strip()])
 
 
@@ -94,6 +95,7 @@ def analyze_document(doc, tokenizer):
     stats["numeric_heading_count"] = len(numeric_headings)
     stats["table_caption_count"] = len(table_captions)
     stats["has_table_caption"] = bool(table_captions)
+    stats["has_table"] = stats["table_caption_count"] > 0
 
     stats.update(structure_stats)
     return stats
