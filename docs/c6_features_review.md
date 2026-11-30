@@ -66,9 +66,21 @@ bakılmaz ve bu ölçümlerden eşik seçilmez.
 | karma | 20 | 0.1688 | 26.7957 | 0.0406 |
 | düz | 20 | 0.1928 | 31.2985 | 0 |
 
-Yapısallık ayrımı beklenen yöndedir. Düz belgelerde paragraf ortalaması
-daha yüksek olsa da yapısal grupla farkı küçüktür; paragraf uzunluğu tek
-başına güçlü bir strateji seçme sinyali olarak kabul edilmemelidir.
+Yapısallık ayrımı beklenen yöndedir. Ancak **28. görevin ansiklopedik
+metinlerde paragraf uzunluğunun yüksek çıkması kontrolü sağlanmadı**.
+Ansiklopedik alt grup olan dokuz `WIKI-` belgesinde ortalama paragraf
+uzunluğu **28.8253 kelime**, yirmi yapısal belgede **30.9154 kelime**.
+Yukarıdaki `duz` satırı WIKI belgeleri dışındaki düz metinleri de kapsar;
+bu bütün grup ortalaması ansiklopedik alt grubun yerine kullanılmamalıdır.
+
+Ölçüm, işlenmiş metindeki boş satırları paragraf sınırı kabul eder; PDF/HTML
+kaynağının gerçek paragraf düzenini yeniden kurmaz. Bu sayım önceki belge
+istatistikleriyle tutarlıdır, fakat belge türlerini beklenen yönde ayırdığı
+doğrulanmış değildir. Sonuç bir hesap hatası kanıtı değildir; bu veri ve
+paragraf tanımıyla kabul beklentisinin karşılanmadığı anlamına gelir.
+Bu özelliği 29. görevde tek başına strateji seçme kuralına dayanak yapmak
+için yeterli kanıt yoktur. Paragraf tanımının değişmesi gerekiyorsa ayrıca
+kaynak düzeniyle doğrulanmalı ve ortak istatistiklere birlikte uygulanmalıdır.
 
 Gerçek model kontrolü, önceki C4 kabulünde kullanılan
 `tests/fixtures/semantic_topic_shift.txt` metnidir. Altı cümle, beş aday sınır
@@ -78,6 +90,28 @@ boş pasaj öneki kullanılır. Aynı çıkarım tekrarında sözlük birebir e�
 olmalı ve altı embedding ortak önbellekten gelmelidir. Bu tek örnek genel
 kalite kanıtı değildir. Uzun cümle embedding'leri modelin giriş uzunluğu
 sınırına tabidir; bütün metin temel uzunluk/yapı ölçümlerinde korunur.
+
+## İlk çalıştırma maliyeti
+
+30 Kasım 2026 tarihli PR #132 incelemesinde Minel, gerçek modelle ilk
+çalıştırmada yalnız `WIKI-TITANIC` belgesinin yaklaşık **42 saniye** sürdüğünü
+bildirdi. Bu inceleyicinin ölçümüdür; burada aynı cihaz/önbellek koşullarıyla
+yeniden ölçülmedi ve bütün cihazlar için süre garantisi değildir.
+
+Anlamsal özellik, cümle embedding'leri henüz önbellekte değilken modelin
+yüklenmesini ve her cümlenin kodlanmasını gerektirir. Bu nedenle ilk
+indeksleme ucuz yapı/uzunluk istatistiklerinden belirgin biçimde yavaştır.
+Ortak disk önbelleği tekrar kodlamayı azaltır; yeni süreçte modelin
+yüklenmesi, token sayımı, cümle bölme ve yapı ayrıştırma maliyetleri ayrıca
+kalabilir. Altı cümlelik metindeki önbellek isabeti, 60 belgenin ilk gerçek
+model çalıştırmasının hızlı olduğunu göstermez.
+
+**Görevdeki hızlı özellik çıkarımı beklentisi ilk çalıştırma için
+doğrulanmış değildir.** 60 belgelik sayısal kabul kontrolü sahte embedding
+kullandığından gerçek modelin ilk çalıştırma performansına kanıt olamaz.
+Bu sınırlama 29. görevde indeksleme bütçesi değerlendirilirken dikkate
+alınmalıdır. Tekrar kullanım için aynı model/revizyon/önek/uzunluk ayarları
+ve ortak önbellek korunmalıdır.
 
 Yerel kabul kayıtları `results/c6_features_review/corpus.json` ve
 `topic_real.json` altındadır. Çıktılar ve önbellek `.gitignore` gereği
