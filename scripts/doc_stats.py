@@ -1,90 +1,10 @@
 import argparse
 import csv
-import re
 from pathlib import Path
 from statistics import mean
 
 from trchunk.data.dataset import load_documents
-from trchunk.text import count_tokens
-from trchunk.text.sentences import split_sentences
-from trchunk.text.structure import parse_structure
-
-
-def count_paragraphs(text):
-    paragraphs = re.split(r"\n\s*\n", text.strip())
-    return len([p for p in paragraphs if p.strip()])
-
-
-def count_sentences(text):
-    return len(split_sentences(text))
-
-
-def average_sentence_length(text):
-    sentences = count_sentences(text)
-    if sentences == 0:
-        return 0
-    return len(text.split()) / sentences
-
-
-def count_structure_blocks(root):
-
-    kinds = [
-        "heading",
-        "article",
-        "clause",
-        "subclause",
-        "list_item",
-        "paragraph",
-        "table"
-    ]
-
-    blocks = list(root.iter_blocks())
-
-    return {
-        kind: sum(1 for block in blocks if block.kind == kind)
-        for kind in kinds
-    }
-
-
-def analyze_document(doc):
-    text = doc.text
-    root = parse_structure(doc)
-    structure_stats = count_structure_blocks(root)
-
-    stats = {
-        "doc_id": doc.doc_id,
-        "category": doc.category,
-        "char_count": len(text),
-        "token_count": count_tokens(text),
-        "paragraph_count": count_paragraphs(text),
-        "sentence_count": count_sentences(text),
-        "average_sentence_length": average_sentence_length(text),
-        "has_table": structure_stats["table"] > 0,
-    }
-
-    headings = [
-        node.label
-        for node in root.iter_blocks()
-        if node.kind == "heading"
-    ]
-
-    numeric_headings = [
-        h for h in headings
-        if re.fullmatch(r"\d+(?:[.,]\d+)+\.?", h.strip())
-    ]
-
-    table_captions = re.findall(
-        r"(?im)^[ \t]*(?:tablo|çizelge|table)[ \t]+\d+[A-Z]?(?:[.:][ \t]*|[ \t]+|$)[^\n]*",
-        text
-    )
-
-    stats["numeric_heading_count"] = len(numeric_headings)
-    stats["table_caption_count"] = len(table_captions)
-    stats["has_table_caption"] = bool(table_captions)
-    stats["has_table"] = structure_stats["table"] > 0 or stats["table_caption_count"] > 0
-
-    stats.update(structure_stats)
-    return stats
+from trchunk.text.statistics import document_statistics as analyze_document
 
 
 def summarize_by_category(rows):
@@ -111,6 +31,15 @@ def summarize_by_category(rows):
         "list_item",
         "paragraph",
         "table",
+        "word_count",
+        "block_count",
+        "average_paragraph_length",
+        "numbered_list_count",
+        "heading_density",
+        "article_density",
+        "numbered_list_density",
+        "structural_density",
+        "table_ratio",
     ]
 
     for category, documents in categories.items():

@@ -30,6 +30,11 @@ retrieval:
 
 seed: 491
 
+# C6 belge özellikleri; eşik yalnız eğitim/doğrulama verisinde ayarlanır.
+features:
+  similarity_threshold: 0.5
+  window_size: 1
+
 paths:
   raw_dir: data/raw
   processed_dir: data/processed
