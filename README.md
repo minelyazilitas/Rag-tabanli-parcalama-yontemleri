@@ -41,6 +41,31 @@ pip install -e .
 
 Herkes kendi branch'inde çalışıyor, main'e direkt push yok. İş bitince PR açıp açıklamaya `Closes #issue_no` yazıyoruz.
 
+## C6 belge özellikleri
+
+`trchunk.chunking.features.extract_features(doc)` başlık/madde/numaralı liste
+yoğunluklarını, paragraf ve cümle uzunluklarını, tablo oranını ve komşu cümlelerin
+konu geçişi yoğunluğunu döndürür. Strateji veya chunk boyutu seçmez. Token sayımı,
+cümle bölme, yapı tanıma ve embedding önbelleği ortak modüllerden gelir.
+
+```python
+from trchunk.chunking.features import extract_features
+
+features = extract_features(doc, embedder=embedder)
+```
+
+Birden çok belgede aynı `Embedder` nesnesini kullanın. Verilmezse süreç içinde
+varsayılan model paylaşılır; boş ve tek cümleli belgelerde model çağrılmaz.
+
+```sh
+python scripts/extract_document_features.py --output results/document_features.csv
+python scripts/doc_stats.py --output-dir results/doc_stats
+```
+
+İlk komut anlamsal özellikleri de çıkarır; ikinci komut aynı temel ölçümlerle
+belge/kategori istatistiklerini üretir ve embedding modeli çağırmaz.
+Ölçümlerin tanımı ve doğrulama sınırları [özellik inceleme kaydında](docs/c6_features_review.md).
+
 ## Belge yapısını inceleme (#74)
 
 `trchunk.text.structure.parse_structure(doc)`, temizlenmiş `Document` nesnesinden
