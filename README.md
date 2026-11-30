@@ -65,8 +65,27 @@ elde edilir. Yalnız yaprakları almak başlık ve madde metnini kaybettirir.
 Kurallar `MADDE 12-`, `(1)`, `a)`, `BİRİNCİ BÖLÜM`, `1. GİRİŞ`, `1.2 Başlık`,
 Markdown başlıkları ve ragson1 projesindeki `== Başlık ==` işaretlerini tanır.
 Tek numaralı satırlar büyük harfli veya bilinen bir rapor başlığı (ör. `Giriş`)
-değilse liste kabul edilir; bu bir sezgisel ayrımdır. Tablo tanıma `|` veya sekme ile ayrılmış metin satırlarına
-dayanır; PDF görüntülerinden tablo/OCR çıkarmaz.
+değilse liste kabul edilir; bu bir sezgisel ayrımdır. Ondalık değerler ve tarihler
+tek başlarına başlık sayılmaz. Metinsiz `1.1.1` gibi bir alt bölüm numarası ancak
+eşleşen `1.1` üst başlığı varsa tanınır. `TYT`, `SAY`, `GÜNÜ` gibi kısa, tek
+kelimelik büyük harfli hücreler açık başlık işareti olmadan başlık sayılmaz;
+`Öz` ve `Amaç` gibi bilinen bölüm adları korunur.
+`2 YIL`, `1 SERVİS`, `20 İŞ GÜNÜ` gibi sayı ve birimden oluşan hücreler de
+başlık değildir; açık `# 2 YIL` başlığı veya `6502 SAYILI ... KANUN` adı korunur.
+
+Tablo tanıma `|` veya sekmeyle ayrılmış satırları destekler. Ayrıca PDF'ten
+hücreleri ayrı satırlara dökülmüş metinde `Tablo`, `Çizelge` veya `Table` başlığı
+ardından en az dört hücre/satır ve iki sayısal değer görülürse tablo bloğu
+oluşturur. Tablo atfı veya yalnız tablo başlığı yeterli değildir. Bu sezgi
+`Tablo` etiketi taşımayan mevzuat eklerinde de ürün ve garanti/servis sütun
+başlıkları birlikte bulunduğunda, aynı sayısal kanıt koşuluyla çalışır. Yeni
+yönetmelik başlangıcı tabloyu sonlandırır; aynı yönetmeliğin tekrarlanan PDF
+altbilgisi kaynakta kalır.
+Bu sezgi
+sütunları yeniden kurmaz, sayısal kanıtı olmayan tabloları kaçırabilir ve uzun
+gövde hücreleri nedeniyle bir tabloyu birden çok bloğa ayırabilir. Dolayısıyla
+`table` sayısı benzersiz PDF tablo sayısı değildir; PDF görüntülerinden tablo/OCR
+çıkarmaz. [60 belge üzerindeki düzeltme kontrolü](docs/structure_pdf_review.md).
 
 Kurulumdan sonra bir belgeyi elle kontrol etmek için:
 
@@ -174,3 +193,95 @@ parçalar ortak `Chunk` modelinden okunur. Cevapsız sorular puan ortalamaların
 nDCG'nin ideal sıralaması ve gerçek parça sayısı için zorunludur.
 
 [Tanımlar, elle hesaplanan kabul örneği ve #70 entegrasyonu](docs/retrieval_metrics.md).
+
+## 22 — Komşu cümle benzerlikleri
+
+`sentence_similarities(doc, embedder, window_size=1)` ortak Türkçe cümle
+bölücüyü ve dışarıdan verilen ortak `Embedder` nesnesini kullanır. Cümle başına
+embedding, `embed_passages` üzerinden mevcut pasaj öneki ve disk önbelleğiyle
+hesaplanır; fonksiyon yeni model veya tokenizer yüklemez.
+
+```python
+from trchunk.text.similarity import sentence_similarities
+
+# embedder, bütün belgeler için bir kez oluşturulmuş ortak Embedder nesnesidir.
+profile = sentence_similarities(doc, embedder, window_size=2)
+for boundary in profile.boundaries:
+    print(boundary.boundary_char, boundary.similarity)
+    left_sentence = doc.text[slice(*boundary.left_span)]
+    right_sentence = doc.text[slice(*boundary.right_span)]
+```
+
+`sentence_spans` kaynak metni boşluklar dahil kapsar; yalnız embedding girdisinin
+kenar boşlukları atılır. `n` cümle için `n-1` sınır vardır. `window_size=1`
+bitişik cümleleri karşılaştırır. Daha büyük pencerede sınırın solundaki ve
+sağındaki en fazla o kadar cümlenin birim vektörleri ortalanıp kosinüsleri alınır;
+pencereler birbirinin üzerine geçmez ve belge kenarında kısalır. Pencereyi
+değiştirmek yeni embedding gerektirmez. Düşük benzerlik olası konu geçişidir;
+eşik seçimi ve chunk üretimi sonraki görevlerdedir.
+
+Boş veya tek cümleli belgede embedding çağrılmaz. Sıfır/sonlu olmayan vektör
+ve hatalı cümle konumları açık hata verir. Uzun cümleler ortak modelin
+`max_seq_length` ayarına tabidir; kaynak konumları değişmez.
+
+Gerçek modelle kontrol etmek için:
+
+```sh
+python scripts/inspect_sentence_similarity.py tests/fixtures/semantic_topic_shift.txt --window-size 1 --output results/sentence_similarity/window1.json
+```
+
+`--config` ve ortak `--set` seçenekleri desteklenir. Çıktıda cümle/sınır/pencere
+konumları, kosinüs skorları, model sürümü ve önbellek sayıları bulunur.
+[Gerçek BGE-M3 kabul kontrolü](docs/sentence_similarity_review.md).
+
+## 23 — C4 Semantic parçalayıcı
+
+`get_chunker("C4", embedder=ortak_embedder, count_tokens=count_tokens)` komşu
+cümle benzerlikleri düşük olan yerleri aday sınır seçer. `threshold_mode="fixed"`
+ve `threshold=0.5` sabit kosinüs eşiğidir; `threshold_mode="percentile"` ve
+`threshold=20` belgedeki skorların 20. yüzdeliğini kullanır. Varsayılan mod
+yüzdeliktir; eşik verilmezse sabit modda 0.5, yüzdelikte 20 kullanılır. Yalnız
+eşikten küçük skorlar kesilir; eşit skorlar rastgele bölünmez. Bunlar başlangıç
+parametreleridir, deneyler için seçilmiş eşikler değildir. Eşik ayarı yalnız
+doğrulama kümesinde yapılmalıdır.
+
+```python
+from trchunk.chunking import get_chunker
+from trchunk.text import count_tokens
+
+chunker = get_chunker(
+    "C4", embedder=ortak_embedder, count_tokens=count_tokens,
+    chunk_size=512, min_chunk_size=128, overlap=0.1,
+    threshold_mode="percentile", threshold=20, window_size=1,
+)
+chunks = chunker.chunk(doc)
+```
+
+`chunk_size` kesin token üst sınırıdır. Küçük parçalar daha benzer komşuya
+katılır; birleştirme sığmıyorsa komşu sınırları yeniden dengelenir. Alt hedefin
+varsayılanı üst sınırın dörtte biridir. Kısa belge veya cümle sınırı kısıtlarıyla
+alt hedef karşılanamadığında `metadata["min_size_exception"]` bunu açıkça
+belirtir. Küçük parçaların onarımı bir anlam sınırını kaldırabilir; boyut
+sınırları önceliklidir.
+
+Boyutu aşan gruplar cümle sınırından bölünür. Tek cümle de bütçeyi aşarsa
+kelime, tek kelime de aşarsa kaynak karakter sınırlarına inilir; metin kırpılmaz.
+Bu parçalar `has_sentence_fragment=True` taşır. Overlap önceki parçanın tam
+birimlerini kullanır; token bütçesi doluysa azaltılır veya atlanır.
+`token_count`, `base_start_char`, `overlap_token_count`, seçilen eşik ve kesme
+nedeni metadata'dadır. `is_semantic_boundary` sınırın anlamsal eşik koşulunu
+sağladığını, `boundary_rebalanced` o sınırın boyut dengelemesi sırasında
+eklendiğini ayrı ayrı belirtir. İkisi de doğru olabilir; bu durumda
+`split_reason="min_size_rebalance"` üretim nedenini korur. Belge sonunda iki
+alan da yanlıştır ve neden `document_end` olur.
+`chunk.text` daima özgün kaynak aralığıdır; `overlap=0`
+iken parçalar birleştirildiğinde kaynak birebir elde edilir. Ortak model ve
+tokenizer çağırandan gelir; C4 ayrı model/tokenizer oluşturmaz.
+
+Bir metni elle kontrol etmek için:
+
+```sh
+python scripts/inspect_semantic_chunks.py tests/fixtures/semantic_topic_shift.txt --chunk-size 128 --min-chunk-size 16 --overlap 0 --threshold-mode fixed --threshold 0.5 --output results/c4_review/topic.json
+```
+
+[C4 kabul kaydı ve kontrol sınırları](docs/c4_review.md).

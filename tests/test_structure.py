@@ -259,3 +259,160 @@ def test_dogrulanmis_pdf_ustbilgisi_alt_basligi_bolmez():
     headers = [n for n in root.iter_blocks() if n.label == "TEKNİK RAPOR"]
     assert [n.kind for n in headers] == ["heading", "paragraph"]
     assert_source_tree(text, root)
+
+
+@pytest.mark.parametrize("value", ["0.836", "2.5", "1.234", "04.05.2015", "4.5.2015", "04.05.2015 TARİHİ", "0.836 AÇIKLAMA"])
+def test_ondalik_tarih_ve_kodlar_baglam_olmadan_baslik_degil(value):
+    text = f"Ölçülen değer:\n\n{value}\n\nAçıklama."
+    root = parse(text)
+    assert not any(n.kind == "heading" for n in root.iter_blocks())
+    assert_source_tree(text, root)
+
+
+@pytest.mark.parametrize("value", ["TYT", "SAY", "SÖZ", "DİL", "GÜNÜ", "ÖSYM"])
+def test_kisa_buyuk_harfli_hucre_tek_basina_baslik_degil(value):
+    assert parse(value).children[0].kind == "paragraph"
+    assert parse(f"# {value}").children[0].kind == "heading"
+
+
+@pytest.mark.parametrize("value", ["2 YIL", "1 SERVİS", "30 SERVIS", "7 yıl", "20 İŞ GÜNÜ", "3 ADET", "2,5 SAAT"])
+def test_sayi_ve_birim_iceren_hucre_baslik_degil(value):
+    text = f"1. GİRİŞ\nAçıklama.\n\n{value}\n\n2. SONUÇ\nSon metin."
+    root = parse(text)
+    assert [n.label for n in root.children] == ["1. GİRİŞ", "2. SONUÇ"]
+    assert_source_tree(text, root)
+
+
+def test_birim_kurali_acik_basliklari_ve_kanun_adlarini_korur():
+    text = "# 2 YIL\nAçıklama.\n\n1. SERVİS\nAçıklama.\n\n6502 SAYILI TÜKETİCİNİN KORUNMASI HAKKINDA KANUN\n"
+    root = parse(text)
+    assert [n.kind for n in root.children] == ["heading", "heading", "heading"]
+    assert_source_tree(text, root)
+
+
+def test_birimli_hucreler_pdf_tablosunda_sayisal_kanit_sayilir():
+    text = "Tablo 1. Garanti ve servis\nÜrün\nGaranti\nServis\nCihaz A\n2 YIL\n1 SERVİS\n\nSONUÇ\nSon metin."
+    root = parse(text)
+    assert [n.kind for n in root.children] == ["table", "heading"]
+    assert_source_tree(text, root)
+
+
+def test_mevzuat_eki_urun_sutunlari_tablo_baglamini_korur():
+    text = (
+        "EK-1\nÜrün listesi\n\nSEKTÖR/ÜRÜN\nGARANTİ SÜRESİ\n"
+        "1.1.1\nTANSİYON ALETLERİ\n2 YIL\n\n1.1.2 KAN DEĞERİ ÖLÇEN CİHAZLAR\n2 YIL\n\n"
+        "GARANTİ BELGESİ YÖNETMELİĞİ\nMADDE 1- (1) Hüküm."
+    )
+    root = parse(text)
+    tables = [n for n in root.iter_blocks() if n.kind == "table"]
+    assert len(tables) == 1
+    assert text[tables[0].start_char:tables[0].content_end_char].startswith("SEKTÖR/ÜRÜN")
+    assert tables[0].content_end_char == text.index("GARANTİ BELGESİ YÖNETMELİĞİ")
+    assert any(n.kind == "article" for n in root.iter_blocks())
+    assert_source_tree(text, root)
+
+
+@pytest.mark.parametrize("text", [
+    "Ürün\nGaranti Süresi\nAçıklama\nHenüz ölçüm yok\n\n1. GİRİŞ\nMetin.",
+    "Garanti süresi ve servis sayısı incelendi.\nÜrün\nCihaz A\n2 YIL\nCihaz B\n5 YIL\n",
+])
+def test_urun_sutunu_tek_basina_ve_govdedeki_atif_tablo_olmaz(text):
+    root = parse(text)
+    assert not any(n.kind == "table" for n in root.iter_blocks())
+    assert_source_tree(text, root)
+
+
+def test_ek_tablo_yeni_yonetmelikte_biter_ayni_altbilgide_bitmez():
+    text = (
+        "Garanti Belgesi Yönetmeliği\nEK-1\nSEKTÖR/ÜRÜN\nGARANTİ SÜRESİ\n"
+        "Cihaz A\n2 YIL\nGaranti Belgesi Yönetmeliği\nCihaz B\n5 YIL\n\n"
+        "Satış Sonrası Hizmetler Yönetmeliği\n13 Haziran 2014 Resmî Gazete\nMADDE 1- (1) Hüküm."
+    )
+    root = parse(text)
+    table = next(n for n in root.iter_blocks() if n.kind == "table")
+    assert "Cihaz B" in text[table.start_char:table.content_end_char]
+    assert table.content_end_char == text.index("Satış Sonrası")
+    assert_source_tree(text, root)
+
+
+def test_metinsiz_alt_baslik_icin_numarali_ust_baslik_gerekir():
+    assert parse("1.1.1\nAçıklama.").children[0].kind == "paragraph"
+    text = "1. GİRİŞ\n1.1 Yöntem\n1.1.1\nAlt bölüm.\n2.5\nÖlçüm."
+    root = parse(text)
+    headings = [n for n in root.iter_blocks() if n.kind == "heading"]
+    assert [n.label for n in headings] == ["1. GİRİŞ", "1.1 Yöntem", "1.1.1"]
+    assert_source_tree(text, root)
+
+
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_duzlesmis_pdf_tablosunda_hucreler_baslik_olmaz(newline):
+    text = newline.join([
+        "1. GİRİŞ", "Açıklama.", "", "Tablo 1C Testlerin ağırlıkları", "",
+        "Puan Türü", "", "Türkçe", "Matematik", "TYT", "33", "17", "SAY", "0.836", "04.05.2015", "",
+        "2. SONUÇ", "Sonuç metni.",
+    ])
+    root = parse(text)
+    assert [n.label for n in root.children] == ["1. GİRİŞ", "2. SONUÇ"]
+    table = next(n for n in root.iter_blocks() if n.kind == "table")
+    assert text[table.start_char:table.content_end_char].startswith("Tablo 1C")
+    assert "04.05.2015" in text[table.start_char:table.content_end_char]
+    assert table.content_end_char == text.index("2. SONUÇ")
+    assert_source_tree(text, root)
+
+
+def test_tablo_atfi_ve_tek_baslik_tablo_sayilmaz():
+    text = (
+        "Tablo 1’de bulgular verilmiştir.\nAçıklama.\n\n"
+        "Tablo 2. Henüz veri yok\nAçıklama.\n\n"
+        "Tablo 3. Tek ölçüm\nModel\nBaşarı\n85\n\n2. SONUÇ\nSonuç metni."
+    )
+    root = parse(text)
+    assert not any(n.kind == "table" for n in root.iter_blocks())
+    assert_source_tree(text, root)
+
+
+def test_pdf_tablosu_govdeyi_yutmaz_ve_ikinci_tabloyu_birlestirmez():
+    text = (
+        "Tablo 1. Deneyler\nModel\nDeğer\nA\n0.836\nB\n0.912\n\n"
+        "Bu deneylerin sonuçları aşağıda açıklanmıştır.\n\n"
+        "Tablo 2. Yeni deneyler\nModel\nDeğer\nC\n0.731\nD\n0.824\n\nSONUÇ\nSon metin."
+    )
+    root = parse(text)
+    tables = [n for n in root.iter_blocks() if n.kind == "table"]
+    assert len(tables) == 2
+    assert "Bu deneylerin" not in text[tables[0].start_char:tables[0].content_end_char]
+    assert root.children[-1].label == "SONUÇ"
+    assert_source_tree(text, root)
+
+
+def test_bitisik_pdf_tablo_basliklari_ayri_bloklar_baslatir():
+    text = "Tablo 1. Ölçüm\nTür\nDeğer\nA\n1\nB\n2\nTablo 2. Ölçüm\nTür\nDeğer\nC\n3\nD\n4\n"
+    root = parse(text)
+    assert [n.kind for n in root.children] == ["table", "table"]
+    assert_source_tree(text, root)
+
+
+def test_tekrarlanan_pdf_filigrani_baslik_degil():
+    text = ("ÖSYM" * 12 + "\n") * 50 + "\n1. GİRİŞ\nAçıklama."
+    root = parse(text)
+    assert [n.kind for n in root.children] == ["paragraph", "heading"]
+    assert_source_tree(text, root)
+
+
+def test_osym_gercek_hucreleri_ve_tum_korpusta_kaynak_korunur():
+    from trchunk.data.dataset import load_documents
+
+    documents = load_documents(Path(__file__).resolve().parents[1] / "data" / "documents.jsonl")
+    for doc in documents:
+        root = parse_structure(doc)
+        assert_source_tree(doc.text, root)
+        if doc.doc_id == "OSYM-YKS":
+            headings = [n.label for n in root.iter_blocks() if n.kind == "heading"]
+            assert not set(headings) & {"TYT", "SAY", "SÖZ", "GÜNÜ"}
+            assert any(n.kind == "table" for n in root.iter_blocks())
+            assert any(h.startswith("3.10.1.") for h in headings)
+        if doc.doc_id == "TKHK-6502":
+            headings = [n.label for n in root.iter_blocks() if n.kind == "heading"]
+            assert not set(headings) & {"2 YIL", "1 SERVİS", "10 YIL", "30 SERVİS"}
+            assert any(h.startswith("6502 SAYILI") for h in headings)
+            assert any(n.kind == "table" for n in root.iter_blocks())

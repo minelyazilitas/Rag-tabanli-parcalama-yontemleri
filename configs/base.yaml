@@ -1,0 +1,37 @@
+# Tüm deneylerin ortak ayarları. Bir değeri tek seferlik değiştirmek için dosyayı
+# düzenlemek yerine komut satırında --set kullanın, ör: --set chunking.chunk_size=256
+
+embedding:
+  model: BAAI/bge-m3
+  # Sonuçların tekrarlanabilmesi için model sürümü sabit (eski repodaki revizyonla aynı)
+  revision: 5617a9f61b028005a4858fdac845db406aefb181
+  max_seq_length: 1536
+  # auto: NVIDIA varsa cuda, Mac'te mps, ikisi de yoksa cpu. Elle de verilebilir: cpu / cuda / mps
+  device: auto
+  batch_size: 8
+  # BGE-M3 dense retrieval için önek istemez; "query: " / "passage: " isteyen bir modele geçilirse buraya yazılır
+  query_prefix: ""
+  passage_prefix: ""
+
+llm:
+  model: Qwen/Qwen3-4B-Instruct-2507
+  max_new_tokens: 256
+
+chunking:
+  # Token cinsinden; tokenlar trchunk.text.count_tokens ile (embedding tokenizer'ı) sayılır
+  chunk_size: 512
+  # chunk_size'ın oranı olarak (0.1 = %10)
+  overlap: 0.1
+
+retrieval:
+  top_k: 5
+  # LLM'e verilecek bağlamın token üst sınırı
+  context_budget: 2048
+
+seed: 491
+
+paths:
+  raw_dir: data/raw
+  processed_dir: data/processed
+  results_dir: results
+  cache_dir: cache

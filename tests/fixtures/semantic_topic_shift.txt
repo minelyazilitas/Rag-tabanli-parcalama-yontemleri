@@ -1,0 +1,3 @@
+Veritabanı indeksleri sorguların daha hızlı çalışmasını sağlar. Bir veritabanında dizin kullanmak kayıt arama süresini azaltır. Sorgu optimizasyonu veriye erişmek için uygun indeksi seçer.
+
+Ekmek yaparken un ve su karıştırılarak hamur hazırlanır. Maya eklenen hamur dinlendirilerek kabarması beklenir. Fırında pişen ekmeğin kabuğu kızarır ve içi yumuşak kalır.

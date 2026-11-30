@@ -37,6 +37,24 @@ def edge_line_indexes(lines):
             filled.append(i)
     return set(filled[:2] + filled[-2:])
 
+# Sayfanın ortasında ya da altında başka yazı olan sayfa numaralarını bulmak için.
+# Sayfa numarası her sayfada bir artar (188, 189, 190), yani "sayı - sayfa sırası" her sayfada aynı çıkar.
+def page_number_offsets(pages, limit):
+    counts = Counter()
+    for page_no, lines in enumerate(pages):
+        offsets = set()
+        for line in lines:
+            if line.strip().isdecimal():
+                offsets.add(int(line.strip()) - page_no)
+        counts.update(offsets)
+
+    result = set()
+    for offset, count in counts.items():
+        if count >= limit:
+            result.add(offset)
+    return result
+
+
 #alt-üst bilgisini kaldır. (tekrar etme sıklığına göre değişiyor)
 def remove_headers_and_page_numbers(pages):
     pages = [page.split("\n") for page in pages]
@@ -53,13 +71,21 @@ def remove_headers_and_page_numbers(pages):
     for key, count in counts.items():
         if count >= limit:
             repeated.add(key)
+    offsets = page_number_offsets(pages, limit)
 
     result = []
-    for lines in pages:
+    for page_no, lines in enumerate(pages):
         edges = edge_line_indexes(lines)
+        # Sayfada aynı sayı birden fazla varsa (tablo hücresi olabilir) hiçbirini silmiyoruz
+        numbers = []
+        for i, line in enumerate(lines):
+            if line.strip().isdecimal() and int(line.strip()) - page_no in offsets:
+                numbers.append(i)
         kept = []
         for i, line in enumerate(lines):
             if i in edges and (line_key(line) in repeated or PAGE_NUMBER.match(line.strip())):
+                continue
+            if len(numbers) == 1 and i == numbers[0]:
                 continue
             kept.append(line)
         result.append("\n".join(kept))
