@@ -117,3 +117,16 @@ def test_document_without_heading(method):
     assert "".join(c.text for c in chunks) == doc.text
     if method == "C5":
         assert all(not c.metadata["heading_path"] for c in chunks)
+
+
+def test_c4_max_size_limit():
+    doc = Document("max_size", "Bir iki üç dört. " * 9)
+    chunks = make_chunker("C4").chunk(doc)
+
+    assert count_words(doc.text) == 36
+    assert len(chunks) > 1
+
+    for chunk in chunks:
+        assert 3 <= count_words(chunk.text) <= 12
+
+    assert "".join(c.text for c in chunks) == doc.text
