@@ -41,6 +41,11 @@ o modele uygun `count_tokens` işlevini de verebilir.
 - Boş paydalar 0 döndürür. Sıfır sınırda `mean_sentence_similarity=0` dolgu
   değeridir; bu alan `sentence_boundary_count` ile birlikte okunmalıdır.
 
+30. görevde eklenen `include_semantic=False` seçeneği varsayılan hesabı
+değiştirmez; bu seçenekle semantik ölçümler hiç hesaplanmaz ve `None`
+döner. Bunun sıfır benzerlik/geçişten farkı ve bileşen kuralları
+[30. görev kaydında](c6_components_review.md) açıklanır.
+
 ## Kontrol
 
 426 test ve Ruff kontrolü geçer. Bağımsız incelemede CLI model/revizyon

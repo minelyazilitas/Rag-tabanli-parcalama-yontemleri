@@ -66,6 +66,46 @@ python scripts/doc_stats.py --output-dir results/doc_stats
 belge/kategori istatistiklerini üretir ve embedding modeli çağırmaz.
 Ölçümlerin tanımı ve doğrulama sınırları [özellik inceleme kaydında](docs/c6_features_review.md).
 
+## C6 strateji ve boyut seçimi
+
+```python
+from trchunk.chunking import get_chunker
+
+chunker = get_chunker("C6", embedder=embedder)
+chunks, decision = chunker.chunk_with_decision(doc)
+```
+
+İlk eşleşen kural `configs/c6.yaml` üzerinden C2/C4/C5 ile token bütçesini
+seçer. `get_chunker("C6", chunk_size=512)` seçilen bütün boyutlara 512 üst
+sınırı koyar. Her parça C6 kimliğiyle yöntemi, boyutu ve kural adlarını taşır;
+kaynak aralıkları ve C5'in başlık bağlamı korunur.
+
+```sh
+python scripts/inspect_adaptive_chunks.py --output-dir results/c6_run
+```
+
+Komut belge başına seçim tablosunu, karar günlüğünü ve kaynak parçalarını
+üretir. Kurallar, ayarlar ve sınırlar [C6 seçim kaydında](docs/c6_selection_review.md).
+
+C6'nın beş bileşeni `configs/c6.yaml` içindeki `components` alanından,
+API'deki kısmi `components` sözlüğünden veya komut satırından kapatılabilir:
+
+```python
+chunker = get_chunker("C6", embedder=embedder, components={"semantic_transitions": False})
+```
+
+```sh
+python scripts/inspect_adaptive_chunks.py --disable-component semantic_transitions --output-dir results/c6_without_semantic
+```
+
+Kapatma davranışları ve kabul kontrolleri [30. görev kaydında](docs/c6_components_review.md).
+
+Başlangıç eşikleriyle 60 belgede C2 hiç seçilmemiştir; seçim ağırlıkla
+yapısal/tablosal belgelerde C5, diğerlerinde C4'tür. A2 kapatma, semantik
+özelliklere bağlı boyut kurallarını da devreden çıkarır. Boyuttan bağımsız
+A2 karşılaştırmasında iki tarafta da A3 kapatılmalıdır; ayrıntılar ve
+eşleştirilmiş komutlar aynı inceleme kaydındadır.
+
 ## Belge yapısını inceleme (#74)
 
 `trchunk.text.structure.parse_structure(doc)`, temizlenmiş `Document` nesnesinden
