@@ -34,6 +34,38 @@ koşullar eşleşmez. Özellikle "ölçülmedi" durumu yoğunluk 0 kabul edilip
 geçişi hesaplamasını kaldırır; daha sonra retrieval indeksinin gerektirdiği
 embedding hesabını kapattığını iddia etmez.
 
+### A2 ile boyut seçimi arasındaki etkileşim
+
+**A2'yi tek başına kapatmak, mevcut politikada yalnız yöntem/geçiş
+tespitini değiştirmez; boyut seçimini de etkiler.** Tam C6'da 256 alan
+42 belge ve 1024 alan 1 belge, A2 kapalıyken 512 alır. Diğer 17 belge
+512'de kalır. Böylece 60 belgenin **43'ünde bütçe değişir**; ayrıca
+37 belgenin yöntemi C4'ten C2'ye döner, 23 belge C5'te kalır.
+
+Sebep, hem `frequent_transitions` hem `long_stable_document` boyut
+kurallarının semantik yoğunluğu kullanmasıdır. A2 bu ölçümü kaldırdığında
+iki kural da eşleşmez ve varsayılan 512 seçilir. Ölçülmeyen skorlar `null`
+olarak korunur; standart A2 koşusunda boyut kuralları semantik veri kullanmaz.
+
+38. görevde tam C6 ile yalnız A2 kapalı sürüm karşılaştırılırsa sonuç,
+**geçiş tespitini kaldırmanın yöntem ve boyut üzerindeki toplam etkisidir**;
+boyuttan bağımsız bir anlamsal bileşen katkısı olarak raporlanmamalıdır.
+Boyut etkisini kontrol eden ek karşılaştırma için iki tarafta da A3
+kapatılır; yalnız A2 durumu değiştirilir. Aynı politika, dış üst sınır,
+overlap, model ve veri bölümü korunur:
+
+```sh
+python scripts/inspect_adaptive_chunks.py --disable-component adaptive_size --chunk-size-cap 512 --output-dir results/c6_a2_reference_fixed
+python scripts/inspect_adaptive_chunks.py --disable-component adaptive_size --disable-component semantic_transitions --chunk-size-cap 512 --output-dir results/c6_a2_without_semantic_fixed
+```
+
+Her iki tarafta istenen ve etkin bütçe 512, boyut kuralı `fixed_size`
+olmalıdır. Yalnız `--chunk-size-cap 512` vermek yeterli değildir; bu üst
+sınır 256 seçen kuralları kapatmaz. Bu eşleştirilmiş deney sabit boyut
+koşulundaki A2 etkisini ölçer; tam uyarlanabilir C6 karşılaştırmasının
+yerine geçmez. İki karşılaştırma 38'de ayrı etiketlerle raporlanmalıdır.
+Burada retrieval/yanıt kalitesi sonucu veya bileşen katkısı hesaplanmadı.
+
 A5 sadece otomatik yöntem seçimini kaldırır. A3 açık kaldığı sürece boyut
 seçimi devam eder; bu nedenle A5 kapalıyken konu geçişi özelliği boyut
 seçimi için hesaplanabilir. Sabit yöntem ve sabit boyut istenirse A5 ve

@@ -125,6 +125,23 @@ kontrollerde ayrıca zorlanarak test edildi. Bu dağılım C4/C5'in en iyi
 stratejiler olduğunu göstermez; kalite/maliyet karşılaştırması yapılmadı.
 Soru, kanıt veya yanıt sonuçları okunmadı.
 
+### Başlangıç eşiklerinin seçim dağılımı sınırı
+
+Mevcut 0.5 kosinüs eşiğiyle hesaplanan konu geçişi yoğunluğu, 60 belgenin
+59'unda yöntem kuralındaki 0.2 sınırına ulaşıyor. Öncelikli kurallar
+20 belgeyi yapısallık, 3 belgeyi tablo oranı nedeniyle C5'e yönlendiriyor;
+kalan 37 belge C4'e gidiyor. **Bu veri setinde seçim pratikte
+"yapısal/tablosal belgede C5, diğerinde C4" ayrımına daralmıştır.**
+C2 fallback'i hiç seçilmedi ve sık geçiş boyut kuralı 42 belgeye 256 token
+verdi. Bu nedenle burada dengeli bir üç yöntem seçimi veya belgeler için
+en uygun boyutun bulunduğu iddia edilemez.
+
+Bu gözlem başlangıç eşiklerinin henüz kalibre edilmediğini gösterir;
+eşik duyarlılığı ve kalite/maliyet başarısı bu PR'da ölçülmedi. Yalnız
+C2'nin de seçilmesini sağlamak amacıyla bütün veri setine bakıp eşik
+değiştirilmez. 31. görevde eğitim/doğrulama verisinde yöntem ve boyut
+dağılımlarıyla birlikte retrieval kalitesi ve maliyet değerlendirilmelidir.
+
 3598 parçanın tamamı ayrıca kaydedilen JSON'dan geri okunarak doğrulandı:
 kaynak metinle birebir dilim eşleşmesi, boş olmayan/ilerleyen parçalar,
 boşluksuz tam kaynak kapsamı, gerçek token sayımı ve seçilmiş üst sınır,

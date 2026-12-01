@@ -100,6 +100,12 @@ python scripts/inspect_adaptive_chunks.py --disable-component semantic_transitio
 
 Kapatma davranışları ve kabul kontrolleri [30. görev kaydında](docs/c6_components_review.md).
 
+Başlangıç eşikleriyle 60 belgede C2 hiç seçilmemiştir; seçim ağırlıkla
+yapısal/tablosal belgelerde C5, diğerlerinde C4'tür. A2 kapatma, semantik
+özelliklere bağlı boyut kurallarını da devreden çıkarır. Boyuttan bağımsız
+A2 karşılaştırmasında iki tarafta da A3 kapatılmalıdır; ayrıntılar ve
+eşleştirilmiş komutlar aynı inceleme kaydındadır.
+
 ## Belge yapısını inceleme (#74)
 
 `trchunk.text.structure.parse_structure(doc)`, temizlenmiş `Document` nesnesinden
