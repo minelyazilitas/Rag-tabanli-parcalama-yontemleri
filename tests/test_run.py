@@ -197,7 +197,8 @@ def test_butun_yontemler_ayni_yoldan_kosar(method, data_dir, tmp_path, fakes):
     out = runner.run(cfg_for(method), "val", data_dir=data_dir, output_root=tmp_path)
     summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
     assert summary["method"] == method and summary["evaluated_questions"] == 3
-    assert (summary["chunk_size"] is None) == (method == "C6")
+    assert isinstance(summary["chunk_size"], int) and summary["run"].startswith(method + "_")
+    assert ("policy-cap" in summary["run"]) == (method == "C6")
 
 
 def test_method_params_kurucuya_gecer(fakes):
@@ -231,3 +232,51 @@ def test_ayni_saniyede_iki_kosu_ayri_klasor(data_dir, tmp_path, fakes, monkeypat
     a = runner.run(cfg_for(), "val", data_dir=data_dir, output_root=tmp_path)
     b = runner.run(cfg_for(), "val", data_dir=data_dir, output_root=tmp_path)
     assert a != b and b.name == a.name + "_2"
+
+
+# --- #138: kaydedilen ayar = uygulanan ayar ---------------------------------------------
+
+def test_c1_c5_params_ta_boyut_overlap_reddedilir(fakes):
+    for key, value in (("chunk_size", 2), ("overlap", 0.2)):
+        cfg = cfg_for("C1")
+        cfg["method"]["params"] = {key: value}
+        with pytest.raises(ValueError, match="chunking"):
+            runner.build_chunker(cfg, None)
+
+
+def test_ozet_ad_ve_config_etkin_ayarla_tutarli(data_dir, tmp_path, fakes):
+    cfg = cfg_for("C6")
+    cfg["method"]["params"] = {"chunk_size": 6, "overlap": 0.2}  # C6'da üst sınır/overlap params'tan
+    out = runner.run(cfg, "val", data_dir=data_dir, output_root=tmp_path)
+    summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+    effective = yaml.safe_load((out / "config.yaml").read_text(encoding="utf-8"))["run_info"]["effective"]
+    assert (summary["chunk_size"], summary["overlap"]) == (effective["chunk_size"], effective["overlap"]) == (6, 0.2)
+    assert "_policy-cap6-ov0.2_" in out.name and summary["run"] in out.name
+    c1 = runner.run(cfg_for("C1", **{"chunking.chunk_size": 7}), "val", data_dir=data_dir, output_root=tmp_path)
+    s1 = json.loads((c1 / "summary.json").read_text(encoding="utf-8"))
+    assert s1["chunk_size"] == 7 and "_7-ov0.0_" in c1.name
+
+
+def test_c6_ortak_features_ayarlarini_gercekten_kullanir(data_dir, tmp_path, fakes):
+    cfg = cfg_for("C6", **{"features.similarity_threshold": -1.0, "features.window_size": 3})
+    chunker = runner.build_chunker(cfg, Embedder("fake", None, device="cpu", model=KeywordModel()))
+    from trchunk.core import Document
+
+    decision = chunker.select(Document("V1", DOCS["V1"], category="duz"))
+    # Varsayılan 0.5 / 1 değil, ayardaki değerlerle hesaplandı
+    assert decision.features["similarity_threshold"] == -1.0
+    assert decision.features["similarity_window_size"] == 3
+    # method.params yönteme özel olarak ortak değeri ezer
+    cfg["method"]["params"] = {"window_size": 2}
+    assert runner.build_chunker(cfg, None).window_size == 2
+    out = runner.run(cfg_for("C6", **{"features.similarity_threshold": -1.0, "features.window_size": 3}), "val",
+                     data_dir=data_dir, output_root=tmp_path)
+    effective = yaml.safe_load((out / "config.yaml").read_text(encoding="utf-8"))["run_info"]["effective"]
+    assert (effective["similarity_threshold"], effective["window_size"]) == (-1.0, 3)
+    assert effective["policy_sha256"]
+
+
+def test_c4_window_size_features_tan_etkilenmez(fakes):
+    cfg = cfg_for("C4", **{"features.window_size": 3})
+    chunker = runner.build_chunker(cfg, Embedder("fake", None, device="cpu", model=KeywordModel()))
+    assert chunker.window_size == 1  # C4'ün kendi varsayılanı; C6'nın özellik penceresi sızmadı

@@ -73,21 +73,41 @@ def load_split(data_dir: Path, split: str):
 def build_chunker(cfg: dict, embedder: Embedder) -> BaseChunker:
     """Ayarlardaki yöntemi kurar. Kurucu embedder / count_tokens istiyorsa ortak olanlar verilir.
 
-    C6 parça boyutunu kendi politikasından seçer; chunking.* yalnız C1-C5'e uygulanır.
-    method.params kurucuya olduğu gibi geçer ve yukarıdakileri ezebilir.
+    Her ayarın tek kaynağı vardır, kaydedilen ayar uygulanan ayardır (#138):
+    - C1-C5'te boyut ve overlap yalnız chunking.* bölümünden gelir; method.params içinde
+      chunk_size/overlap verilirse hata. C6 boyutu kendi politikasından (configs/c6.yaml) seçer,
+      chunking.* ona uygulanmaz; C6'nın üst sınırı/overlap'i method.params ile verilebilir.
+    - C6'nın belge özellikleri features.* (similarity_threshold, window_size) ile hesaplanır.
+      Yalnız similarity_threshold kabul eden kurucuya verilir: C4'ün window_size'ı başka anlamdadır.
+    - method.params diğer yönteme özel ayarları taşır ve ortak değerleri ezebilir.
     """
     name = cfg["method"]["name"]
     cls = chunker_class(name)
     accepted = inspect.signature(cls.__init__).parameters
+    params = dict(cfg["method"].get("params") or {})
     kwargs: dict[str, Any] = {}
     if cls.name != "C6":
+        duplicated = sorted({"chunk_size", "overlap"} & set(params))
+        if duplicated:
+            raise ValueError(f"{name}: {duplicated} method.params'ta değil chunking.* bölümünde verilmeli (tek kaynak)")
         kwargs.update(chunk_size=cfg["chunking"]["chunk_size"], overlap=cfg["chunking"]["overlap"])
     if "embedder" in accepted:
         kwargs["embedder"] = embedder
     if "count_tokens" in accepted:
         kwargs["count_tokens"] = tokens.count_tokens
-    kwargs.update(cfg["method"].get("params") or {})
+    if "similarity_threshold" in accepted:
+        features = cfg["features"]
+        kwargs.update(similarity_threshold=features["similarity_threshold"], window_size=features["window_size"])
+    kwargs.update(params)
     return cls(**kwargs)
+
+
+def effective_settings(chunker: BaseChunker) -> dict[str, Any]:
+    """Kurulan yöntemin gerçekte kullandığı ayarlar; özet ve koşu adı bunlardan üretilir."""
+    out: dict[str, Any] = {"chunk_size": chunker.chunk_size, "overlap": chunker.overlap}
+    if chunker.name == "C6":  # C4'ün window_size'ı başka anlamda; yalnız C6'nın özellik ayarları
+        out.update({attr: getattr(chunker, attr) for attr in ("similarity_threshold", "window_size", "policy_sha256")})
+    return out
 
 
 def select_context(hits: list, top_k: int, budget: int | None, chunk_tokens: dict[str, int]) -> list:
@@ -106,10 +126,12 @@ def select_context(hits: list, top_k: int, budget: int | None, chunk_tokens: dic
     return context
 
 
-def run_name(cfg: dict, split: str) -> str:
-    m, c, r = cfg["method"], cfg["chunking"], cfg["retrieval"]
-    size = "policy" if m["name"].upper() == "C6" else f"{c['chunk_size']}-ov{c['overlap']}"
-    name = f"{m['name']}_{size}_k{r['top_k']}_{r['scope']}_{split}"
+def run_name(method: str, effective: dict, retrieval: dict, split: str) -> str:
+    """Koşu adı etkin ayarlardan: C1_512-ov0.1_k5_corpus_validation, C6_policy-cap1024-ov0.1_..."""
+    size = f"{effective['chunk_size']}-ov{effective['overlap']}"
+    if method.upper() == "C6":
+        size = f"policy-cap{size}"
+    name = f"{method}_{size}_k{retrieval['top_k']}_{retrieval['scope']}_{split}"
     return re.sub(r"[^\w.-]+", "-", name)
 
 
@@ -148,6 +170,7 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
     embedder = Embedder.from_config(cfg)
     try:
         chunker = build_chunker(cfg, embedder)
+        effective = effective_settings(chunker)
         t0 = time.perf_counter()
         chunks = [c for d in docs.values() for c in chunker.chunk(d)]
         chunk_seconds = time.perf_counter() - t0
@@ -191,11 +214,10 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
     summary = summarize_retrieval(metric_rows)
     unbudgeted = summarize_retrieval(unbudgeted_rows)["means"]
     stats = index.stats
-    name = run_name(cfg, split)
+    name = run_name(cfg["method"]["name"], effective, retrieval, split)
     flat = {
         "run": name, "method": cfg["method"]["name"], "split": split,
-        "chunk_size": None if cfg["method"]["name"].upper() == "C6" else cfg["chunking"]["chunk_size"],
-        "overlap": None if cfg["method"]["name"].upper() == "C6" else cfg["chunking"]["overlap"],
+        "chunk_size": effective["chunk_size"], "overlap": effective["overlap"],
         "top_k": top_k, "scope": scope, "documents": len(docs), "questions": summary["total_questions"],
         "evaluated_questions": summary["evaluated_questions"], "excluded_questions": summary["excluded_questions"],
         **summary["means"],
@@ -218,7 +240,7 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
         suffix += 1
     out.mkdir(parents=True)
     info = {
-        "split": split, "final": final, "started_at": started.isoformat(timespec="seconds"),
+        "effective": effective, "split": split, "final": final, "started_at": started.isoformat(timespec="seconds"),
         "finished_at": datetime.now().isoformat(timespec="seconds"), "argv": argv, **_git_commit(),
     }
     with open(out / "config.yaml", "w", encoding="utf-8") as f:
