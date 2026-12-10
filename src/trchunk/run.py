@@ -1,0 +1,244 @@
+"""Deney koşucusu: bir yöntemi ve ayarlarını verip tek komutla sonuç almak (#70).
+
+    python -m trchunk.run --config configs/c1.yaml --split val
+    python -m trchunk.run --config configs/c1.yaml --split val --set chunking.chunk_size=256
+    python -m trchunk.run --config configs/c1.yaml --split test --final     # yalnız nihai değerlendirme (#47)
+
+Akış: bölümün belgelerini parçala -> FAISS'e indeksle -> soruları sor -> metrikleri hesapla.
+
+Çıktı klasörü results/<tarih_saat>_<isim>/:
+    config.yaml        kullanılan ayarlar (inherit ve --set uygulanmış) + çalıştırma bilgisi (commit, komut)
+    per_question.csv   soru başına metrikler ve getirilen parçalar (bootstrap #89 bunu okur)
+    summary.csv        tek satırlık özet: metrik ortalamaları, parça/indeks/süre bilgisi
+    summary.json       aynı özet + dışlama ayrıntıları
+
+Kararlar:
+- Bölümler belge bazlıdır (data/splits.json). Korpusa yalnız seçilen bölümün belgeleri girer;
+  test belgeleri doğrulama koşusunda dikkat dağıtıcı parça olarak bile kullanılmaz.
+- Test bölümü yalnız --split test --final ile çalışır.
+- Arama kapsamı retrieval.scope: corpus (varsayılan, belge bilinmiyor) ya da document.
+- Sıralama en az 10 sonuç derinliğinde alınır; @k metrikleri ilk k'yı, MRR/nDCG ilk 10'u kullanır.
+- Bağlam bütçesi (retrieval.context_budget) şimdilik uygulanmaz, ölçülür: ilk k parçanın token
+  toplamı ve bütçeye sığıp sığmadığı soru başına kaydedilir.
+- Parça boyutunu sayan ortak tokenizer embedding modeliyle aynı model/revizyondan yüklenir (#136).
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import inspect
+import json
+import re
+import subprocess
+import sys
+import time
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from trchunk.chunking import BaseChunker, chunker_class
+from trchunk.config import PROJECT_ROOT, add_config_args, config_from_args
+from trchunk.data.dataset import load_documents, load_questions
+from trchunk.evaluation.retrieval import retrieval_metrics, summarize_retrieval
+from trchunk.retrieval import ChunkIndex, Embedder
+from trchunk.text import tokens
+from trchunk.text.tokens import load_tokenizer, set_tokenizer
+
+SPLITS = {"train": "train", "val": "validation", "validation": "validation", "test": "test"}
+SCOPES = ("corpus", "document")
+RANK_DEPTH = 10  # MRR@10 / nDCG@10 için gereken en az sonuç
+
+
+def load_split(data_dir: Path, split: str):
+    """Bölümün belgeleri (doc_id -> Document) ve yalnız o belgelere ait sorular."""
+    names = json.loads((data_dir / "splits.json").read_text(encoding="utf-8"))[split]
+    wanted = set(names)
+    docs = {d.doc_id: d for d in load_documents(data_dir / "documents.jsonl") if d.doc_id in wanted}
+    missing = wanted - set(docs)
+    if missing:
+        raise ValueError(f"splits.json'daki belgeler documents.jsonl'da yok: {sorted(missing)}")
+    docs = {name: docs[name] for name in names}  # splits.json sırası: çıktı deterministik
+    questions = [q for q in load_questions(data_dir / "questions.jsonl") if q["doc_id"] in docs]
+    return docs, questions
+
+
+def build_chunker(cfg: dict, embedder: Embedder) -> BaseChunker:
+    """Ayarlardaki yöntemi kurar. Kurucu embedder / count_tokens istiyorsa ortak olanlar verilir.
+
+    C6 parça boyutunu kendi politikasından seçer; chunking.* yalnız C1-C5'e uygulanır.
+    method.params kurucuya olduğu gibi geçer ve yukarıdakileri ezebilir.
+    """
+    name = cfg["method"]["name"]
+    cls = chunker_class(name)
+    accepted = inspect.signature(cls.__init__).parameters
+    kwargs: dict[str, Any] = {}
+    if cls.name != "C6":
+        kwargs.update(chunk_size=cfg["chunking"]["chunk_size"], overlap=cfg["chunking"]["overlap"])
+    if "embedder" in accepted:
+        kwargs["embedder"] = embedder
+    if "count_tokens" in accepted:
+        kwargs["count_tokens"] = tokens.count_tokens
+    kwargs.update(cfg["method"].get("params") or {})
+    return cls(**kwargs)
+
+
+def run_name(cfg: dict, split: str) -> str:
+    m, c, r = cfg["method"], cfg["chunking"], cfg["retrieval"]
+    size = "policy" if m["name"].upper() == "C6" else f"{c['chunk_size']}-ov{c['overlap']}"
+    name = f"{m['name']}_{size}_k{r['top_k']}_{r['scope']}_{split}"
+    return re.sub(r"[^\w.-]+", "-", name)
+
+
+def _git_commit() -> dict:
+    def git(*args):
+        return subprocess.run(["git", *args], cwd=PROJECT_ROOT, capture_output=True, text=True, check=True).stdout.strip()
+
+    try:
+        return {"commit": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain", "--untracked-files=no"))}
+    except (OSError, subprocess.CalledProcessError):
+        return {"commit": None, "dirty": None}
+
+
+def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool = False, argv: list[str] | None = None) -> Path:
+    """Bir deneyi baştan sona çalıştırır; sonuç klasörünü döndürür."""
+    if split not in SPLITS:
+        raise ValueError(f"Bilinmeyen bölüm: {split}. Seçenekler: {', '.join(SPLITS)}")
+    split = SPLITS[split]
+    if split == "test" and not final:
+        raise ValueError("Test bölümü nihai değerlendirmeye (#47) ayrılmış; yalnız --split test --final ile çalışır")
+    if final and split != "test":
+        raise ValueError("--final yalnız test bölümüyle kullanılır")
+    retrieval = cfg["retrieval"]
+    top_k, scope, budget = retrieval["top_k"], retrieval["scope"], retrieval["context_budget"]
+    if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1:
+        raise ValueError("retrieval.top_k pozitif bir tam sayı olmalı")
+    if scope not in SCOPES:
+        raise ValueError(f"retrieval.scope {SCOPES} değerlerinden biri olmalı")
+
+    started = datetime.now()
+    docs, questions = load_split(data_dir, split)
+    model = cfg["embedding"]
+    set_tokenizer(load_tokenizer(model["model"], model.get("revision")))
+    embedder = Embedder.from_config(cfg)
+    try:
+        chunker = build_chunker(cfg, embedder)
+        t0 = time.perf_counter()
+        chunks = [c for d in docs.values() for c in chunker.chunk(d)]
+        chunk_seconds = time.perf_counter() - t0
+        index = ChunkIndex.build(chunks, embedder)
+
+        depth = max(RANK_DEPTH, top_k)
+        texts = [q["question"] for q in questions]
+        t0 = time.perf_counter()
+        if scope == "corpus":
+            ranked = index.search_many(texts, depth)
+        else:
+            ranked = [index.search(t, depth, doc_id=q["doc_id"]) for t, q in zip(texts, questions)]
+        search_seconds = time.perf_counter() - t0
+    finally:
+        if getattr(embedder, "cache", None) is not None:
+            embedder.cache.close()
+
+    chunk_tokens = {c.chunk_id: tokens.count_tokens(c.text) for c in chunks}
+    metric_rows, rows = [], []
+    for q, hits in zip(questions, ranked):
+        doc = docs[q["doc_id"]]
+        m = retrieval_metrics(q, [h.chunk for h in hits], document=doc, corpus_chunks=chunks, k=top_k)
+        metric_rows.append(m)
+        top = hits[:top_k]
+        retrieved_tokens = sum(chunk_tokens[h.chunk.chunk_id] for h in top)
+        rows.append({
+            "qid": q["qid"], "doc_id": doc.doc_id, "category": doc.category, "question_type": q["question_type"],
+            **{key: value for key, value in m.items() if key not in ("qid", "doc_id")},
+            "retrieved_tokens": retrieved_tokens, "within_budget": retrieved_tokens <= budget,
+            "top_hit_same_doc": bool(hits) and hits[0].chunk.doc_id == doc.doc_id,
+            "retrieved_chunk_ids": "|".join(h.chunk.chunk_id for h in hits),
+            "retrieved_scores": "|".join(f"{h.score:.6f}" for h in hits),
+        })
+
+    summary = summarize_retrieval(metric_rows)
+    stats = index.stats
+    name = run_name(cfg, split)
+    flat = {
+        "run": name, "method": cfg["method"]["name"], "split": split,
+        "chunk_size": None if cfg["method"]["name"].upper() == "C6" else cfg["chunking"]["chunk_size"],
+        "overlap": None if cfg["method"]["name"].upper() == "C6" else cfg["chunking"]["overlap"],
+        "top_k": top_k, "scope": scope, "documents": len(docs), "questions": summary["total_questions"],
+        "evaluated_questions": summary["evaluated_questions"], "excluded_questions": summary["excluded_questions"],
+        **summary["means"],
+        "n_chunks": stats.n_chunks, "mean_chunk_tokens": sum(chunk_tokens.values()) / len(chunk_tokens),
+        "chunk_seconds": chunk_seconds, "embed_seconds": stats.embed_seconds, "index_seconds": stats.index_seconds,
+        "index_bytes": stats.index_bytes, "embedded_computed": stats.embedded_computed,
+        "embedded_from_cache": stats.embedded_from_cache, "search_seconds": search_seconds,
+        "mean_query_ms": 1000 * search_seconds / len(questions) if questions else None,
+        "mean_retrieved_tokens": sum(r["retrieved_tokens"] for r in rows) / len(rows) if rows else None,
+        "within_budget_rate": sum(r["within_budget"] for r in rows) / len(rows) if rows else None,
+        "context_budget": budget,
+    }
+
+    out = output_root / f"{started:%Y-%m-%d_%H%M%S}_{name}"
+    suffix = 2
+    while out.exists():
+        out = output_root / f"{started:%Y-%m-%d_%H%M%S}_{name}_{suffix}"
+        suffix += 1
+    out.mkdir(parents=True)
+    info = {
+        "split": split, "final": final, "started_at": started.isoformat(timespec="seconds"),
+        "finished_at": datetime.now().isoformat(timespec="seconds"), "argv": argv, **_git_commit(),
+    }
+    with open(out / "config.yaml", "w", encoding="utf-8") as f:
+        yaml.safe_dump({**cfg, "run_info": info}, f, allow_unicode=True, sort_keys=False)
+    _write_csv(out / "per_question.csv", rows)
+    _write_csv(out / "summary.csv", [flat])
+    (out / "summary.json").write_text(
+        json.dumps({**flat, "exclusions": summary["exclusions"], "metric_counts": summary["metric_counts"],
+                    "source_incomplete_questions": summary["source_incomplete_questions"]}, ensure_ascii=False, indent=2),
+        encoding="utf-8",
+    )
+    return out
+
+
+def _write_csv(path: Path, rows: list[dict]) -> None:
+    # utf-8-sig: Excel Türkçe karakterleri doğru açsın
+    with open(path, "w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0]) if rows else [])
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def main(argv: list[str] | None = None) -> Path:
+    argv = sys.argv[1:] if argv is None else argv
+    parser = add_config_args(argparse.ArgumentParser(prog="python -m trchunk.run", description=__doc__,
+                                                     formatter_class=argparse.RawDescriptionHelpFormatter))
+    parser.add_argument("--split", choices=sorted(SPLITS), default="val")
+    parser.add_argument("--final", action="store_true", help="test bölümünde nihai değerlendirme (#47)")
+    parser.add_argument("--data-dir", type=Path, default=PROJECT_ROOT / "data",
+                        help="documents.jsonl, questions.jsonl ve splits.json klasörü")
+    parser.add_argument("--output-dir", type=Path, help="sonuç klasörlerinin kökü (varsayılan: paths.results_dir)")
+    args = parser.parse_args(argv)
+    if SPLITS[args.split] == "test" and not args.final:
+        parser.error("test bölümü nihai değerlendirmeye (#47) ayrılmış; yalnız --split test --final ile çalışır")
+    if args.final and SPLITS[args.split] != "test":
+        parser.error("--final yalnız test bölümüyle kullanılır")
+    cfg = config_from_args(args)
+    output_root = args.output_dir
+    if output_root is None:
+        output_root = Path(cfg["paths"]["results_dir"])
+        if not output_root.is_absolute():
+            output_root = PROJECT_ROOT / output_root
+    out = run(cfg, args.split, data_dir=args.data_dir, output_root=output_root, final=args.final, argv=argv)
+    summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+    k = summary["top_k"]
+    print(f"{summary['run']}: {summary['n_chunks']} parça, {summary['evaluated_questions']}/{summary['questions']} soru ölçüldü")
+    for key in (f"evidence_recall_at_{k}", f"evidence_coverage_at_{k}", "mrr_at_10", "ndcg_at_10"):
+        value = summary[key]
+        print(f"  {key}: {value:.4f}" if value is not None else f"  {key}: -")
+    print(f"Sonuçlar: {out}")
+    return out
+
+
+if __name__ == "__main__":
+    main()

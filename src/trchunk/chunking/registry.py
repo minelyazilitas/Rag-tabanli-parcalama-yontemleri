@@ -26,11 +26,15 @@ def register(name):
     return decorator
 
 
-def get_chunker(name, **kwargs) -> BaseChunker:
+def chunker_class(name) -> type[BaseChunker]:
     key = name.lower()
     if key not in _CHUNKERS:
         raise ValueError(f"Bilinmeyen yöntem: '{name}'. Kayıtlı yöntemler: {available_chunkers()}")
-    return _CHUNKERS[key](**kwargs)
+    return _CHUNKERS[key]
+
+
+def get_chunker(name, **kwargs) -> BaseChunker:
+    return chunker_class(name)(**kwargs)
 
 
 def available_chunkers():

@@ -1,0 +1,203 @@
+"""Deney koşucusu (#70): sahte tokenizer ve embedding modeliyle uçtan uca."""
+
+import csv
+import json
+import re
+
+import numpy as np
+import pytest
+import yaml
+
+from trchunk import run as runner
+from trchunk.config import load_config
+from trchunk.retrieval import Embedder
+from trchunk.text import tokens
+
+VOCAB = ["kayıt", "staj", "mezuniyet", "ücret", "sınav", "yurt", "burs", "ders"]
+
+DOCS = {
+    "V1": "Kayıt işlemleri eylülde yapılır. Kayıt için kimlik gerekir.\n\nStaj yirmi iş günüdür. Staj defteri teslim edilir.",
+    "V2": "Mezuniyet için 240 AKTS gerekir. Mezuniyet ortalaması 2.00 olmalıdır.\n\nÜcret iadesi yapılmaz.",
+    "T1": "Sınav itirazı beş gün içinde yapılır. Sınav sonuçları ilan edilir.",
+    "R1": "Yurt başvurusu haziranda yapılır. Burs başvurusu ekimde yapılır. Ders kaydı danışman onayı ister.",
+}
+SPLITS = {"seed": 0, "train": ["R1"], "validation": ["V1", "V2"], "test": ["T1"]}
+
+
+def evidence(doc_id, phrase):
+    start = DOCS[doc_id].index(phrase)
+    return [{"start": start, "end": start + len(phrase)}]
+
+
+QUESTIONS = [
+    {"qid": "v1", "doc_id": "V1", "question": "Kayıt ne zaman?", "question_type": "tek_parca",
+     "evidence": evidence("V1", "Kayıt işlemleri eylülde yapılır.")},
+    {"qid": "v2", "doc_id": "V1", "question": "Staj kaç gün?", "question_type": "tek_parca",
+     "evidence": evidence("V1", "Staj yirmi iş günüdür.")},
+    {"qid": "v3", "doc_id": "V2", "question": "Mezuniyet şartı?", "question_type": "cok_cumle",
+     "evidence": evidence("V2", "Mezuniyet için 240 AKTS gerekir.") + evidence("V2", "Mezuniyet ortalaması 2.00 olmalıdır.")},
+    {"qid": "v4", "doc_id": "V2", "question": "Yurt var mı?", "question_type": "cevapsiz", "evidence": []},
+    {"qid": "t1", "doc_id": "T1", "question": "Sınav itirazı?", "question_type": "tek_parca",
+     "evidence": evidence("T1", "Sınav itirazı beş gün içinde yapılır.")},
+    {"qid": "r1", "doc_id": "R1", "question": "Burs ne zaman?", "question_type": "tek_parca",
+     "evidence": evidence("R1", "Burs başvurusu ekimde yapılır.")},
+]
+
+
+class WordTokenizer:
+    is_fast = True
+
+    def __call__(self, text, **kwargs):
+        return {"offset_mapping": [(m.start(), m.end()) for m in re.finditer(r"\S+", text)]}
+
+
+class KeywordModel:
+    def encode(self, texts, **kwargs):
+        out = [np.array([t.lower().count(w) for w in VOCAB], dtype=np.float64) + 0.01 for t in texts]
+        return np.array([v / np.linalg.norm(v) for v in out], dtype=np.float32)
+
+
+@pytest.fixture
+def data_dir(tmp_path):
+    root = tmp_path / "data"
+    root.mkdir()
+    rows = []
+    for doc_id, text in DOCS.items():
+        (root / f"{doc_id}.txt").write_text(text, encoding="utf-8")
+        rows.append({"doc_id": doc_id, "category": "duz", "source": "fixture", "text_path": f"{doc_id}.txt"})
+    (root / "documents.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    (root / "questions.jsonl").write_text("".join(json.dumps(q, ensure_ascii=False) + "\n" for q in QUESTIONS),
+                                          encoding="utf-8")
+    (root / "splits.json").write_text(json.dumps(SPLITS), encoding="utf-8")
+    return root
+
+
+@pytest.fixture
+def fakes(monkeypatch):
+    """Model yükleme yok: kelime tokenizer'ı ve anahtar kelime embedding'i. Yüklenen modeli kaydeder."""
+    loaded = {"tokenizer": [], "embedder": []}
+    monkeypatch.setattr(tokens, "_tokenizer", None)
+    monkeypatch.setattr(runner, "load_tokenizer", lambda model, rev: loaded["tokenizer"].append((model, rev)) or WordTokenizer())
+
+    def from_config(cfg, **kw):
+        emb = cfg["embedding"]
+        loaded["embedder"].append((emb["model"], emb.get("revision")))
+        return Embedder(emb["model"], emb.get("revision"), device="cpu", model=KeywordModel())
+
+    monkeypatch.setattr(runner.Embedder, "from_config", from_config)
+    # C4/C6'nın kendi varsayılan embedder'ı da model yüklemesin
+    import trchunk.chunking.features as features
+    monkeypatch.setattr(features, "_default_embedder", lambda: Embedder("fake", None, device="cpu", model=KeywordModel()))
+    return loaded
+
+
+def read_csv(path):
+    with open(path, encoding="utf-8-sig", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def cfg_for(method="C1", **overrides):
+    items = [f"method.name={method}", "chunking.chunk_size=8", "chunking.overlap=0.0"]
+    items += [f"{k}={v}" for k, v in overrides.items()]
+    return load_config(overrides=items)
+
+
+def test_c1_dogrulamada_bastan_sona_sonuc_klasoru(data_dir, tmp_path, fakes, capsys):
+    out = runner.main(["--config", str(runner.PROJECT_ROOT / "configs" / "c1.yaml"), "--split", "val",
+                       "--data-dir", str(data_dir), "--output-dir", str(tmp_path / "results"),
+                       "--set", "chunking.chunk_size=8", "--set", "chunking.overlap=0.0"])
+    assert out.parent == tmp_path / "results"
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}_\d{6}_C1_8-ov0.0_k5_corpus_validation", out.name)
+    assert {p.name for p in out.iterdir()} == {"config.yaml", "per_question.csv", "summary.csv", "summary.json"}
+
+    cfg = yaml.safe_load((out / "config.yaml").read_text(encoding="utf-8"))
+    assert cfg["method"]["name"] == "C1" and cfg["chunking"]["chunk_size"] == 8
+    assert cfg["run_info"]["split"] == "validation" and cfg["run_info"]["final"] is False
+    assert "commit" in cfg["run_info"] and cfg["run_info"]["argv"][:2] == ["--config", cfg["run_info"]["argv"][1]]
+
+    rows = read_csv(out / "per_question.csv")
+    assert [r["qid"] for r in rows] == ["v1", "v2", "v3", "v4"]  # yalnız doğrulama soruları
+    retrieved = {cid for r in rows for cid in r["retrieved_chunk_ids"].split("|")}
+    assert {cid.split("_")[0] for cid in retrieved} <= {"V1", "V2"}  # korpusta test/train belgesi yok
+    assert rows[3]["excluded"] == "True" and rows[3]["evidence_recall_at_5"] == ""
+    assert float(rows[0]["evidence_recall_at_5"]) == 1.0
+
+    summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+    assert (summary["documents"], summary["questions"], summary["evaluated_questions"]) == (2, 4, 3)
+    assert summary["exclusions"] == {"cevapsiz": 1}
+    assert summary["n_chunks"] > 2 and summary["index_bytes"] > 0
+    assert 0 <= summary["evidence_recall_at_5"] <= 1 and summary["within_budget_rate"] == 1.0
+    assert read_csv(out / "summary.csv")[0]["run"] == summary["run"]
+    # Tokenizer ve embedder aynı modelden (#136)
+    assert fakes["tokenizer"] == fakes["embedder"] == [("BAAI/bge-m3", cfg["embedding"]["revision"])]
+    assert "evidence_recall_at_5" in capsys.readouterr().out
+
+
+def test_test_bolumu_yalniz_final_ile(data_dir, tmp_path, fakes):
+    base = ["--data-dir", str(data_dir), "--output-dir", str(tmp_path / "r")]
+    with pytest.raises(SystemExit):
+        runner.main(["--split", "test", *base])
+    with pytest.raises(SystemExit):
+        runner.main(["--split", "val", "--final", *base])
+    assert not (tmp_path / "r").exists() and fakes["tokenizer"] == []
+    with pytest.raises(ValueError, match="final"):
+        runner.run(cfg_for(), "test", data_dir=data_dir, output_root=tmp_path / "r")
+    out = runner.run(cfg_for(), "test", data_dir=data_dir, output_root=tmp_path / "r", final=True)
+    assert [r["qid"] for r in read_csv(out / "per_question.csv")] == ["t1"]
+
+
+def test_belge_kapsami_yalniz_sorunun_belgesinden_getirir(data_dir, tmp_path, fakes):
+    out = runner.run(cfg_for(**{"retrieval.scope": "document"}), "val", data_dir=data_dir, output_root=tmp_path)
+    for r in read_csv(out / "per_question.csv"):
+        assert {cid.split("_")[0] for cid in r["retrieved_chunk_ids"].split("|")} == {r["doc_id"]}
+        assert r["top_hit_same_doc"] == "True"
+
+
+def test_baglam_butcesi_olculur_kesilmez(data_dir, tmp_path, fakes):
+    out = runner.run(cfg_for(**{"retrieval.context_budget": 10, "retrieval.top_k": 3}), "val",
+                     data_dir=data_dir, output_root=tmp_path)
+    rows = read_csv(out / "per_question.csv")
+    for r in rows:
+        ids = r["retrieved_chunk_ids"].split("|")
+        assert len(ids) == min(10, json.loads((out / "summary.json").read_text(encoding="utf-8"))["n_chunks"])
+        assert (int(r["retrieved_tokens"]) <= 10) == (r["within_budget"] == "True")
+    assert any(r["within_budget"] == "False" for r in rows)
+
+
+@pytest.mark.parametrize("method", ["C1", "C2", "C3", "C4", "C5", "C6"])
+def test_butun_yontemler_ayni_yoldan_kosar(method, data_dir, tmp_path, fakes):
+    out = runner.run(cfg_for(method), "val", data_dir=data_dir, output_root=tmp_path)
+    summary = json.loads((out / "summary.json").read_text(encoding="utf-8"))
+    assert summary["method"] == method and summary["evaluated_questions"] == 3
+    assert (summary["chunk_size"] is None) == (method == "C6")
+
+
+def test_method_params_kurucuya_gecer(fakes):
+    cfg = cfg_for("C5")
+    cfg["method"]["params"] = {"include_heading_in_embedding": True}
+    chunker = runner.build_chunker(cfg, Embedder("fake", None, device="cpu", model=KeywordModel()))
+    assert chunker.include_heading_in_embedding is True and chunker.chunk_size == 8
+    with pytest.raises(TypeError):
+        cfg["method"]["params"] = {"olmayan_ayar": 1}
+        runner.build_chunker(cfg, None)
+
+
+def test_gecersiz_ayarlar(data_dir, tmp_path, fakes):
+    with pytest.raises(ValueError, match="scope"):
+        runner.run(cfg_for(**{"retrieval.scope": "web"}), "val", data_dir=data_dir, output_root=tmp_path)
+    with pytest.raises(ValueError, match="top_k"):
+        runner.run(cfg_for(**{"retrieval.top_k": 0}), "val", data_dir=data_dir, output_root=tmp_path)
+    with pytest.raises(ValueError, match="Bilinmeyen yöntem"):
+        runner.run(cfg_for("C9"), "val", data_dir=data_dir, output_root=tmp_path)
+
+
+def test_ayni_saniyede_iki_kosu_ayri_klasor(data_dir, tmp_path, fakes, monkeypatch):
+    class Frozen(runner.datetime):
+        @classmethod
+        def now(cls, tz=None):
+            return runner.datetime(2026, 12, 10, 12, 0, 0)
+
+    monkeypatch.setattr(runner, "datetime", Frozen)
+    a = runner.run(cfg_for(), "val", data_dir=data_dir, output_root=tmp_path)
+    b = runner.run(cfg_for(), "val", data_dir=data_dir, output_root=tmp_path)
+    assert a != b and b.name == a.name + "_2"
