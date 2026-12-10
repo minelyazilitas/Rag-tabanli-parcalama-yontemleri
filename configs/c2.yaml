@@ -1,0 +1,4 @@
+inherit: base.yaml
+
+method:
+  name: C2
