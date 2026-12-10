@@ -17,7 +17,14 @@ Arama kapsamı koşucunun kararıdır (#20): doc_id verilmezse bütün indekste,
 belgenin parçalarında aranır. Metrikler (evaluation/retrieval.py) başka belgeden gelen parçaya
 kazanım vermez, bu yüzden iki kapsam da doğrudan ölçülebilir.
 
-Eşit skorlarda FAISS parçaları indekse eklenme sırasıyla döndürür; sonuç deterministiktir.
+Eşit skorlar: ikinci sıralama anahtarı parçanın indekse eklenme sırasıdır (önce eklenen önce).
+FAISS eşitlerin sırasını k'ya göre değiştirebildiği için adaylar her zaman tam listeden seçilip
+(-skor, eklenme sırası) ile sıralanır; böylece top-3, top-10'un ilk üçüyle aynıdır. Aynı metni
+taşıyan farklı parçalar önbellekten aynı embedding'i alabildiği için eşitlik gerçek veride de olur.
+Korpus birkaç bin parça olduğundan tam aday listesi ucuzdur.
+
+Vektörlerde NaN/Inf kabul edilmez (indeks de sorgu da): sayısal bir model/önbellek arızası sessizce
+"bulunamadı" ya da sonsuz skor olarak ölçülmesin diye açık ValueError verilir.
 """
 
 from __future__ import annotations
@@ -74,6 +81,7 @@ class ChunkIndex:
             raise ValueError("İndekslenecek parça yok")
         if vectors.ndim != 2 or vectors.shape[0] != len(chunks):
             raise ValueError(f"Vektör sayısı ({vectors.shape}) parça sayısıyla ({len(chunks)}) uyuşmuyor")
+        _check_finite(vectors, "İndeks")
         ids = [c.chunk_id for c in chunks]
         if len(set(ids)) != len(ids):
             raise ValueError("chunk_id'ler benzersiz olmalı")
@@ -131,8 +139,9 @@ class ChunkIndex:
         if isinstance(k, bool) or not isinstance(k, int) or k < 1:
             raise ValueError("k pozitif bir tam sayı olmalı")
         vectors = np.ascontiguousarray(np.atleast_2d(vectors), dtype=np.float32)
-        if vectors.shape[1] != self.index.d:
-            raise ValueError(f"Sorgu boyutu {vectors.shape[1]}, indeks boyutu {self.index.d}")
+        if vectors.ndim != 2 or vectors.shape[1] != self.index.d:
+            raise ValueError(f"Sorgu boyutu {vectors.shape}, indeks boyutu {self.index.d}")
+        _check_finite(vectors, "Sorgu")
         params = None
         limit = len(self.chunks)
         if doc_id is not None:
@@ -141,11 +150,17 @@ class ChunkIndex:
             ids = self._by_doc[doc_id]
             params = faiss.SearchParameters(sel=faiss.IDSelectorBatch(ids))
             limit = len(ids)
-        scores, idx = self.index.search(vectors, min(k, limit), params=params)
-        return [
-            [SearchHit(self.chunks[i], float(s), r) for r, (s, i) in enumerate(zip(row_s, row_i), start=1) if i >= 0]
-            for row_s, row_i in zip(scores, idx)
-        ]
+        # Tüm adaylar alınır, sonra (-skor, eklenme sırası) ile sıralanıp ilk k seçilir (modül notu)
+        scores, idx = self.index.search(vectors, limit, params=params)
+        results = []
+        for row_s, row_i in zip(scores, idx):
+            valid = row_i >= 0
+            row_s, row_i = row_s[valid], row_i[valid]
+            order = np.lexsort((row_i, -row_s))[:k]
+            results.append([
+                SearchHit(self.chunks[int(row_i[j])], float(row_s[j]), rank) for rank, j in enumerate(order, start=1)
+            ])
+        return results
 
     # Disk -----------------------------------------------------------------
     def save(self, directory: str | Path) -> int:
@@ -187,6 +202,13 @@ class ChunkIndex:
         index = cls(chunks, stored.reconstruct_n(0, stored.ntotal), embedder, model_info=meta["model"])
         index.stats = IndexStats(**meta["stats"])  # ölçümler oluşturulduğu andaki değerler; yükleme süresi değil
         return index
+
+
+def _check_finite(vectors: np.ndarray, what: str) -> None:
+    bad = ~np.isfinite(vectors).all(axis=1)
+    if bad.any():
+        rows = np.flatnonzero(bad)[:5].tolist()
+        raise ValueError(f"{what} vektörlerinde NaN/Inf var (satırlar: {rows}); embedding veya önbellek bozuk olabilir")
 
 
 def _model_info(embedder: Embedder | None) -> dict:

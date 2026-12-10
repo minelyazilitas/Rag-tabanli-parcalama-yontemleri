@@ -155,3 +155,82 @@ def test_parcalayici_ciktisi_dogrudan_indekslenir(method):
     hits = ChunkIndex.build(chunks, embedder()).search("mezuniyet", k=3)
     assert "Mezuniyet" in hits[0].chunk.text
     assert text[hits[0].chunk.start_char:hits[0].chunk.end_char] == hits[0].chunk.text
+
+
+# --- #135: eşit skor sıralaması ve sonlu değer doğrulaması ---------------------------------
+
+def tied_index(n=6, docs=("a", "b")):
+    """Bütün vektörleri aynı: her sorguda bütün skorlar eşit."""
+    chunks = [chunk(docs[i % len(docs)], i, f"aynı metin {i}") for i in range(n)]
+    vectors = np.tile(np.array([[1.0, 0.0]], dtype=np.float32), (n, 1))
+    return ChunkIndex(chunks, vectors), chunks
+
+
+QUERY = np.array([[1.0, 0.0]], dtype=np.float32)
+
+
+def ids(hits):
+    return [h.chunk.chunk_id for h in hits]
+
+
+def test_esit_skorlarda_eklenme_sirasi_ve_k_dan_bagimsiz_onek():
+    index, chunks = tied_index()
+    full = ids(index.search_vectors(QUERY, k=6)[0])
+    assert full == [c.chunk_id for c in chunks]  # önce eklenen önce
+    for k in (1, 3, 5, 10):
+        assert ids(index.search_vectors(QUERY, k=k)[0]) == full[:k]
+
+
+def test_esit_skorlarda_belge_filtresi_ayni_kural():
+    index, chunks = tied_index()
+    in_b = [c.chunk_id for c in chunks if c.doc_id == "b"]
+    for k in (1, 2, 3, 10):
+        assert ids(index.search_vectors(QUERY, k=k, doc_id="b")[0]) == in_b[:k]
+
+
+def test_esit_skorlarda_kaydet_yukle_ayni_sira(tmp_path):
+    index, _ = tied_index()
+    index.save(tmp_path / "idx")
+    loaded = ChunkIndex.load(tmp_path / "idx")
+    for k in (3, 5, 10):
+        assert ids(loaded.search_vectors(QUERY, k=k)[0]) == ids(index.search_vectors(QUERY, k=k)[0])
+        assert ids(loaded.search_vectors(QUERY, k=k, doc_id="a")[0]) == ids(index.search_vectors(QUERY, k=k, doc_id="a")[0])
+
+
+def test_k_3_5_10_ortak_onek_gercek_skorlarla():
+    index = ChunkIndex.build(CHUNKS, embedder())
+    for q in ["kayıt", "mezuniyet şartı", "staj", "ücret sınav"]:
+        top10 = [(h.chunk.chunk_id, h.score) for h in index.search(q, k=10)]
+        for k in (3, 5):
+            assert [(h.chunk.chunk_id, h.score) for h in index.search(q, k=k)] == top10[:k]
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])
+def test_sonlu_olmayan_indeks_vektoru_reddedilir(bad):
+    vectors = np.ones((3, 2), dtype=np.float32)
+    vectors[1, 0] = bad
+    with pytest.raises(ValueError, match="NaN/Inf"):
+        ChunkIndex(CHUNKS[:3], vectors)
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf])
+def test_build_bozuk_embeddingi_reddeder(bad):
+    class BrokenModel(KeywordModel):
+        def encode(self, texts, **kwargs):
+            out = super().encode(texts, **kwargs)
+            out[0, 0] = bad
+            return out
+
+    with pytest.raises(ValueError, match="NaN/Inf"):
+        ChunkIndex.build(CHUNKS, embedder(model=BrokenModel()))
+
+
+@pytest.mark.parametrize("bad", [np.nan, np.inf, -np.inf])
+def test_sonlu_olmayan_sorgu_reddedilir(bad):
+    index = ChunkIndex.build(CHUNKS, embedder())
+    q = KeywordModel().encode(["kayıt"])
+    q[0, 2] = bad
+    with pytest.raises(ValueError, match="NaN/Inf"):
+        index.search_vectors(q, k=3)
+    with pytest.raises(ValueError, match="NaN/Inf"):
+        index.search_vectors(q, k=3, doc_id="a")
