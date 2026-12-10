@@ -50,3 +50,43 @@ def test_komut_satiri_set_ve_config(tmp_path):
 
     cfg = config_from_args(parser.parse_args(["--config", str(custom), "--set", "chunking.overlap=0.25"]))
     assert cfg == {"chunking": {"chunk_size": 128, "overlap": 0.25}}
+
+
+# --- inherit: yöntem dosyaları base.yaml'ı devralır (#70) ---------------------------------
+
+def write(path, text):
+    path.write_text(text, encoding="utf-8")
+    return path
+
+
+def test_inherit_yalniz_farkli_degerleri_ezer(tmp_path):
+    write(tmp_path / "base.yaml", "a:\n  x: 1\n  y: 2\nmethod:\n  name: C1\n  params: {}\n")
+    child = write(tmp_path / "c.yaml", "inherit: base.yaml\na:\n  y: 5\nmethod:\n  name: C5\n  params:\n    flag: true\n")
+    cfg = load_config(child, ["a.x=7"])
+    assert cfg == {"a": {"x": 7, "y": 5}, "method": {"name": "C5", "params": {"flag": True}}}
+    assert "inherit" not in cfg
+
+
+def test_inherit_bilinmeyen_anahtar_ve_bolum_ezme_hata(tmp_path):
+    write(tmp_path / "base.yaml", "a:\n  x: 1\n")
+    with pytest.raises(KeyError, match="a.z"):
+        load_config(write(tmp_path / "c.yaml", "inherit: base.yaml\na:\n  z: 1\n"))
+    with pytest.raises(KeyError, match="bölüm"):
+        load_config(write(tmp_path / "d.yaml", "inherit: base.yaml\na: 3\n"))
+
+
+def test_inherit_dongusu_hata(tmp_path):
+    write(tmp_path / "a.yaml", "inherit: b.yaml\nx: 1\n")
+    write(tmp_path / "b.yaml", "inherit: a.yaml\nx: 2\n")
+    with pytest.raises(ValueError, match="Döngüsel"):
+        load_config(tmp_path / "a.yaml")
+
+
+def test_c1_yaml_base_i_devralir():
+    from trchunk.config import PROJECT_ROOT
+
+    cfg = load_config(PROJECT_ROOT / "configs" / "c1.yaml")
+    base = load_config()
+    assert cfg["method"]["name"] == "C1"
+    assert {k: v for k, v in cfg.items() if k != "method"} == {k: v for k, v in base.items() if k != "method"}
+    assert cfg["retrieval"]["scope"] in ("corpus", "document")

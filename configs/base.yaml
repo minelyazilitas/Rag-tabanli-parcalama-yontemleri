@@ -17,6 +17,13 @@ llm:
   model: Qwen/Qwen3-4B-Instruct-2507
   max_new_tokens: 256
 
+method:
+  # Parçalama yöntemi (kayıttaki ad): C1, C2, C3, C4, C5, C6
+  name: C1
+  # Yönteme özel ek ayarlar, kurucuya olduğu gibi geçer (ör. C4: threshold, C5: include_heading_in_embedding).
+  # C6 parça boyutunu kendi politikasından (configs/c6.yaml) seçer; chunking.* ona uygulanmaz.
+  params: {}
+
 chunking:
   # Token cinsinden; tokenlar trchunk.text.count_tokens ile (embedding tokenizer'ı) sayılır
   chunk_size: 512
@@ -25,8 +32,12 @@ chunking:
 
 retrieval:
   top_k: 5
-  # LLM'e verilecek bağlamın token üst sınırı
+  # LLM'e verilecek bağlamın token üst sınırı. Koşucu sıralamadan sırayla en fazla top_k parça
+  # alır, toplam bu sınırı aşacaksa durur; @k metrikleri bu bağlamla hesaplanır. null = sınırsız.
   context_budget: 2048
+  # corpus: bölümdeki bütün belgelerde ara (gerçek RAG gibi, belge bilinmiyor)
+  # document: yalnız sorunun belgesinde ara (belge bilindiği varsayılır)
+  scope: corpus
 
 seed: 491
 

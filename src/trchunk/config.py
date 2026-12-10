@@ -3,6 +3,16 @@
 Örnek:
     cfg = load_config(overrides=["chunking.chunk_size=256", "retrieval.top_k=10"])
 
+Bir ayar dosyası başka bir dosyayı devralabilir; yalnız farklı olan değerleri yazar:
+
+    # configs/c1.yaml
+    inherit: base.yaml        # bu dosyanın klasörüne göre
+    method:
+      name: C1
+
+Devralınan dosyada olmayan anahtar hata verir (yazım hatası sessizce kaybolmasın); tek istisna
+devralınan dosyada boş sözlük olarak açık bırakılmış bölümlerdir (ör. method.params).
+
 Komut satırı betiklerinde:
     parser = argparse.ArgumentParser()
     add_config_args(parser)
@@ -25,13 +35,38 @@ DEFAULT_CONFIG = PROJECT_ROOT / "configs" / "base.yaml"
 
 
 def load_config(path: str | Path | None = None, overrides: Iterable[str] = ()) -> dict[str, Any]:
-    """Ayar dosyasını okur ve "a.b=değer" biçimindeki ezmeleri uygular."""
+    """Ayar dosyasını (devraldıklarıyla birlikte) okur ve "a.b=değer" biçimindeki ezmeleri uygular."""
     path = Path(path) if path is not None else DEFAULT_CONFIG
+    return apply_overrides(_read(path, ()), overrides)
+
+
+def _read(path: Path, chain: tuple[Path, ...]) -> dict[str, Any]:
+    path = path.resolve()
+    if path in chain:
+        raise ValueError(f"Döngüsel inherit: {' -> '.join(str(p) for p in (*chain, path))}")
     with open(path, encoding="utf-8") as f:
         cfg = yaml.safe_load(f) or {}
     if not isinstance(cfg, dict):
         raise ValueError(f"{path}: ayar dosyası bir sözlük olmalı")
-    return apply_overrides(cfg, overrides)
+    parent = cfg.pop("inherit", None)
+    if parent is None:
+        return cfg
+    return _merge(_read(path.parent / parent, (*chain, path)), cfg, str(path))
+
+
+def _merge(base: dict[str, Any], child: dict[str, Any], where: str, prefix: str = "") -> dict[str, Any]:
+    out = copy.deepcopy(base)
+    for key, value in child.items():
+        name = f"{prefix}{key}"
+        if key not in out:
+            raise KeyError(f"{where}: devralınan ayarlarda olmayan anahtar: {name}. Mevcut: {', '.join(sorted(out))}")
+        if isinstance(out[key], dict) and out[key] and isinstance(value, dict):
+            out[key] = _merge(out[key], value, where, f"{name}.")
+        elif isinstance(out[key], dict) and out[key]:
+            raise KeyError(f"{where}: {name} bir bölüm; içindeki anahtarları yazın")
+        else:
+            out[key] = copy.deepcopy(value)
+    return out
 
 
 def parse_override(item: str) -> tuple[list[str], Any]:
