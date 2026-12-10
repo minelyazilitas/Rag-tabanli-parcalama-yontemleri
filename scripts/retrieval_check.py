@@ -7,6 +7,8 @@ görmek içindir; nihai deney değildir.
   (bölümler belge bazlıdır, data/splits.json). "korpus" kapsamı = bölümdeki bütün belgeler,
   "belge" kapsamı = yalnız sorunun belgesi (doc_id filtresi).
 - Test bölümü nihai değerlendirmeye (#47) ayrılmıştır; --allow-test olmadan çalışmaz.
+- Parça boyutunu sayan ortak tokenizer, embedding ile aynı model/revizyondan yüklenir
+  (--config/--set ile model değişirse ikisi birlikte değişir; #136).
 
 Örnek:
     python scripts/retrieval_check.py --split validation
@@ -15,12 +17,14 @@ görmek içindir; nihai deney değildir.
 
 import argparse
 import json
+from pathlib import Path
 
 from trchunk.chunking import get_chunker
 from trchunk.config import PROJECT_ROOT, add_config_args, config_from_args
 from trchunk.data.dataset import load_documents, load_questions
 from trchunk.evaluation.retrieval import retrieval_metrics, summarize_retrieval
 from trchunk.retrieval import ChunkIndex, Embedder
+from trchunk.text.tokens import load_tokenizer, set_tokenizer
 
 
 def main():
@@ -31,6 +35,8 @@ def main():
     parser.add_argument("--chunk-size", type=int)
     parser.add_argument("--overlap", type=float)
     parser.add_argument("--k", type=int, nargs="+", default=[3, 5, 10])
+    parser.add_argument("--data-dir", type=Path, default=PROJECT_ROOT / "data",
+                        help="documents.jsonl, questions.jsonl ve splits.json klasörü")
     args = parser.parse_args()
     if args.split == "test" and not args.allow_test:
         parser.error("test bölümü nihai değerlendirmeye (#47) ayrılmış; bilerek kullanılacaksa --allow-test")
@@ -38,12 +44,17 @@ def main():
     cfg = config_from_args(args)
     size = cfg["chunking"]["chunk_size"] if args.chunk_size is None else args.chunk_size
     overlap = cfg["chunking"]["overlap"] if args.overlap is None else args.overlap
-    split_docs = set(json.loads((PROJECT_ROOT / "data" / "splits.json").read_text(encoding="utf-8"))[args.split])
-    docs = {d.doc_id: d for d in load_documents(PROJECT_ROOT / "data" / "documents.jsonl") if d.doc_id in split_docs}
-    questions = [q for q in load_questions(PROJECT_ROOT / "data" / "questions.jsonl") if q["doc_id"] in docs]
+    data = args.data_dir
+    split_docs = set(json.loads((data / "splits.json").read_text(encoding="utf-8"))[args.split])
+    docs = {d.doc_id: d for d in load_documents(data / "documents.jsonl") if d.doc_id in split_docs}
+    questions = [q for q in load_questions(data / "questions.jsonl") if q["doc_id"] in docs]
     if len(docs) != len(split_docs):
         raise SystemExit(f"splits.json'daki {len(split_docs)} belgeden yalnız {len(docs)} tanesi documents.jsonl'da")
+    # Parçalayıcıların ortak sayacı embedding modeliyle aynı tokenizer'ı kullanmalı; yoksa base.yaml'dakini yükler
+    model = cfg["embedding"]
+    set_tokenizer(load_tokenizer(model["model"], model.get("revision")))
     embedder = Embedder.from_config(cfg)
+    print(f"model={model['model']} revizyon={model.get('revision')} (embedding ve tokenizer)")
     texts = [q["question"] for q in questions]
     print(f"bölüm={args.split} belge={len(docs)} soru={len(questions)} chunk_size={size} overlap={overlap}")
 
