@@ -18,8 +18,13 @@ Kararlar:
 - Test bölümü yalnız --split test --final ile çalışır.
 - Arama kapsamı retrieval.scope: corpus (varsayılan, belge bilinmiyor) ya da document.
 - Sıralama en az 10 sonuç derinliğinde alınır; @k metrikleri ilk k'yı, MRR/nDCG ilk 10'u kullanır.
-- Bağlam bütçesi (retrieval.context_budget) şimdilik uygulanmaz, ölçülür: ilk k parçanın token
-  toplamı ve bütçeye sığıp sığmadığı soru başına kaydedilir.
+- Bağlam bütçesi (retrieval.context_budget) keserek uygulanır: LLM'e gidecek bağlam, sıralamadaki
+  parçalar sırayla alınarak en fazla top_k parça ve toplam <= bütçe olacak şekilde seçilir. Sığmayan
+  ilk parçada durulur; sonraki daha küçük parçalarla boşluk doldurulmaz (bağlam sıralamanın öneki
+  kalır). @k metrikleri (Recall/Coverage/Precision) bu bütçeli bağlamla hesaplanır; MRR@10 ve
+  nDCG@10 sıralamanın kalitesini ölçtüğü için kesilmemiş ilk 10 sonuçla. Karşılaştırma için
+  bütçesiz @k değerleri unbudgeted_* sütunlarında durur. context_budget: null bütçeyi kapatır.
+  Token'lar şimdilik embedding tokenizer'ıyla sayılır; LLM tokenizer'ı (#33/#34) farklı sayabilir.
 - Parça boyutunu sayan ortak tokenizer embedding modeliyle aynı model/revizyondan yüklenir (#136).
 """
 
@@ -85,6 +90,22 @@ def build_chunker(cfg: dict, embedder: Embedder) -> BaseChunker:
     return cls(**kwargs)
 
 
+def select_context(hits: list, top_k: int, budget: int | None, chunk_tokens: dict[str, int]) -> list:
+    """LLM bağlamı: sıralamadan sırayla en fazla top_k parça, toplam token <= budget (None: sınırsız).
+
+    Sığmayan ilk parçada durur; atlayıp sonrakilerle doldurmaz. Böylece bağlam her zaman
+    sıralamanın önekidir ve "ilk n sonuç" olarak yorumlanabilir.
+    """
+    context, used = [], 0
+    for hit in hits[:top_k]:
+        size = chunk_tokens[hit.chunk.chunk_id]
+        if budget is not None and used + size > budget:
+            break
+        context.append(hit)
+        used += size
+    return context
+
+
 def run_name(cfg: dict, split: str) -> str:
     m, c, r = cfg["method"], cfg["chunking"], cfg["retrieval"]
     size = "policy" if m["name"].upper() == "C6" else f"{c['chunk_size']}-ov{c['overlap']}"
@@ -115,6 +136,8 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
     top_k, scope, budget = retrieval["top_k"], retrieval["scope"], retrieval["context_budget"]
     if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1:
         raise ValueError("retrieval.top_k pozitif bir tam sayı olmalı")
+    if budget is not None and (isinstance(budget, bool) or not isinstance(budget, int) or budget < 1):
+        raise ValueError("retrieval.context_budget pozitif bir tam sayı ya da null olmalı")
     if scope not in SCOPES:
         raise ValueError(f"retrieval.scope {SCOPES} değerlerinden biri olmalı")
 
@@ -143,23 +166,30 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
             embedder.cache.close()
 
     chunk_tokens = {c.chunk_id: tokens.count_tokens(c.text) for c in chunks}
-    metric_rows, rows = [], []
+    at_k = (f"evidence_recall_at_{top_k}", f"evidence_coverage_at_{top_k}", f"context_precision_at_{top_k}")
+    metric_rows, unbudgeted_rows, rows = [], [], []
     for q, hits in zip(questions, ranked):
         doc = docs[q["doc_id"]]
-        m = retrieval_metrics(q, [h.chunk for h in hits], document=doc, corpus_chunks=chunks, k=top_k)
+        context = select_context(hits, top_k, budget, chunk_tokens)
+        full = retrieval_metrics(q, [h.chunk for h in hits], document=doc, corpus_chunks=chunks, k=top_k)
+        cut = retrieval_metrics(q, [h.chunk for h in context], document=doc, corpus_chunks=chunks, k=top_k)
+        m = {**full, **{key: cut[key] for key in at_k}}  # @k bütçeli bağlamdan, MRR/nDCG tam sıralamadan
         metric_rows.append(m)
-        top = hits[:top_k]
-        retrieved_tokens = sum(chunk_tokens[h.chunk.chunk_id] for h in top)
+        unbudgeted_rows.append(full)
+        context_tokens = sum(chunk_tokens[h.chunk.chunk_id] for h in context)
         rows.append({
             "qid": q["qid"], "doc_id": doc.doc_id, "category": doc.category, "question_type": q["question_type"],
             **{key: value for key, value in m.items() if key not in ("qid", "doc_id")},
-            "retrieved_tokens": retrieved_tokens, "within_budget": retrieved_tokens <= budget,
+            **{f"unbudgeted_{key}": full[key] for key in at_k},
+            "context_chunks": len(context), "context_tokens": context_tokens,
+            "budget_cut": len(context) < min(top_k, len(hits)),
             "top_hit_same_doc": bool(hits) and hits[0].chunk.doc_id == doc.doc_id,
             "retrieved_chunk_ids": "|".join(h.chunk.chunk_id for h in hits),
             "retrieved_scores": "|".join(f"{h.score:.6f}" for h in hits),
         })
 
     summary = summarize_retrieval(metric_rows)
+    unbudgeted = summarize_retrieval(unbudgeted_rows)["means"]
     stats = index.stats
     name = run_name(cfg, split)
     flat = {
@@ -169,14 +199,16 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
         "top_k": top_k, "scope": scope, "documents": len(docs), "questions": summary["total_questions"],
         "evaluated_questions": summary["evaluated_questions"], "excluded_questions": summary["excluded_questions"],
         **summary["means"],
+        **{f"unbudgeted_{key}": unbudgeted[key] for key in at_k},
         "n_chunks": stats.n_chunks, "mean_chunk_tokens": sum(chunk_tokens.values()) / len(chunk_tokens),
         "chunk_seconds": chunk_seconds, "embed_seconds": stats.embed_seconds, "index_seconds": stats.index_seconds,
         "index_bytes": stats.index_bytes, "embedded_computed": stats.embedded_computed,
         "embedded_from_cache": stats.embedded_from_cache, "search_seconds": search_seconds,
         "mean_query_ms": 1000 * search_seconds / len(questions) if questions else None,
-        "mean_retrieved_tokens": sum(r["retrieved_tokens"] for r in rows) / len(rows) if rows else None,
-        "within_budget_rate": sum(r["within_budget"] for r in rows) / len(rows) if rows else None,
         "context_budget": budget,
+        "mean_context_chunks": sum(r["context_chunks"] for r in rows) / len(rows) if rows else None,
+        "mean_context_tokens": sum(r["context_tokens"] for r in rows) / len(rows) if rows else None,
+        "budget_cut_rate": sum(r["budget_cut"] for r in rows) / len(rows) if rows else None,
     }
 
     out = output_root / f"{started:%Y-%m-%d_%H%M%S}_{name}"

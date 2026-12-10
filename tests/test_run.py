@@ -126,7 +126,8 @@ def test_c1_dogrulamada_bastan_sona_sonuc_klasoru(data_dir, tmp_path, fakes, cap
     assert (summary["documents"], summary["questions"], summary["evaluated_questions"]) == (2, 4, 3)
     assert summary["exclusions"] == {"cevapsiz": 1}
     assert summary["n_chunks"] > 2 and summary["index_bytes"] > 0
-    assert 0 <= summary["evidence_recall_at_5"] <= 1 and summary["within_budget_rate"] == 1.0
+    assert 0 <= summary["evidence_recall_at_5"] <= 1
+    assert summary["budget_cut_rate"] == 0.0 and summary["mean_context_tokens"] <= 2048  # küçük parçalar sığar
     assert read_csv(out / "summary.csv")[0]["run"] == summary["run"]
     # Tokenizer ve embedder aynı modelden (#136)
     assert fakes["tokenizer"] == fakes["embedder"] == [("BAAI/bge-m3", cfg["embedding"]["revision"])]
@@ -153,15 +154,42 @@ def test_belge_kapsami_yalniz_sorunun_belgesinden_getirir(data_dir, tmp_path, fa
         assert r["top_hit_same_doc"] == "True"
 
 
-def test_baglam_butcesi_olculur_kesilmez(data_dir, tmp_path, fakes):
-    out = runner.run(cfg_for(**{"retrieval.context_budget": 10, "retrieval.top_k": 3}), "val",
-                     data_dir=data_dir, output_root=tmp_path)
-    rows = read_csv(out / "per_question.csv")
-    for r in rows:
-        ids = r["retrieved_chunk_ids"].split("|")
-        assert len(ids) == min(10, json.loads((out / "summary.json").read_text(encoding="utf-8"))["n_chunks"])
-        assert (int(r["retrieved_tokens"]) <= 10) == (r["within_budget"] == "True")
-    assert any(r["within_budget"] == "False" for r in rows)
+class Hit:
+    def __init__(self, chunk_id):
+        self.chunk = type("C", (), {"chunk_id": chunk_id})()
+
+
+def test_baglam_secimi_sirali_onek_sigmayan_ilkte_durur():
+    hits = [Hit(c) for c in "abcde"]
+    sizes = {"a": 300, "b": 500, "c": 900, "d": 100, "e": 100}
+    pick = lambda k, budget: [h.chunk.chunk_id for h in runner.select_context(hits, k, budget, sizes)]  # noqa: E731
+    assert pick(5, 1000) == ["a", "b"]  # c sığmıyor; d ve e küçük olsa da atlanıp eklenmez
+    assert pick(5, 1700) == ["a", "b", "c"]
+    assert pick(2, 10_000) == ["a", "b"]  # top_k üst sınır
+    assert pick(5, None) == list("abcde")  # bütçe kapalı
+    assert pick(5, 200) == []  # ilk parça bile sığmıyor
+
+
+def test_butce_kesilirse_at_k_dusebilir_mrr_degismez(data_dir, tmp_path, fakes):
+    common = {"retrieval.top_k": 3, "chunking.chunk_size": 4}
+    tight = runner.run(cfg_for(**common, **{"retrieval.context_budget": 4}), "val", data_dir=data_dir, output_root=tmp_path)
+    loose = runner.run(cfg_for(**common, **{"retrieval.context_budget": "null"}), "val", data_dir=data_dir,
+                       output_root=tmp_path / "b")
+    t = {r["qid"]: r for r in read_csv(tight / "per_question.csv")}
+    lo = {r["qid"]: r for r in read_csv(loose / "per_question.csv")}
+    for qid, r in t.items():
+        assert int(r["context_tokens"]) <= 4 and int(r["context_chunks"]) <= 1
+        assert r["mrr_at_10"] == lo[qid]["mrr_at_10"] and r["ndcg_at_10"] == lo[qid]["ndcg_at_10"]
+        # Bütçesiz @k sütunu bütçeli koşuda da bütçesiz koşunun @k'sına eşit
+        assert r["unbudgeted_evidence_recall_at_3"] == lo[qid]["evidence_recall_at_3"]
+        assert lo[qid]["budget_cut"] == "False" and int(lo[qid]["context_chunks"]) == 3
+    # v3'ün iki kanıtı ayrı parçalarda: tek parçalık bağlamda Recall düşer, bütçesizde düşmez
+    assert float(t["v3"]["evidence_recall_at_3"]) < float(t["v3"]["unbudgeted_evidence_recall_at_3"])
+    assert t["v3"]["budget_cut"] == "True"
+    ts, ls = (json.loads((d / "summary.json").read_text(encoding="utf-8")) for d in (tight, loose))
+    assert ts["budget_cut_rate"] > 0 and ls["budget_cut_rate"] == 0 and ls["context_budget"] is None
+    assert ts["unbudgeted_evidence_recall_at_3"] == ls["evidence_recall_at_3"]
+    assert ts["evidence_recall_at_3"] < ls["evidence_recall_at_3"]
 
 
 @pytest.mark.parametrize("method", ["C1", "C2", "C3", "C4", "C5", "C6"])
@@ -185,6 +213,8 @@ def test_method_params_kurucuya_gecer(fakes):
 def test_gecersiz_ayarlar(data_dir, tmp_path, fakes):
     with pytest.raises(ValueError, match="scope"):
         runner.run(cfg_for(**{"retrieval.scope": "web"}), "val", data_dir=data_dir, output_root=tmp_path)
+    with pytest.raises(ValueError, match="context_budget"):
+        runner.run(cfg_for(**{"retrieval.context_budget": 0}), "val", data_dir=data_dir, output_root=tmp_path)
     with pytest.raises(ValueError, match="top_k"):
         runner.run(cfg_for(**{"retrieval.top_k": 0}), "val", data_dir=data_dir, output_root=tmp_path)
     with pytest.raises(ValueError, match="Bilinmeyen yöntem"):

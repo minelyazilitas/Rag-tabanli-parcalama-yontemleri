@@ -32,8 +32,8 @@ chunking:
 
 retrieval:
   top_k: 5
-  # LLM'e verilecek bağlamın token üst sınırı. Koşucu şimdilik kesmiyor; getirilen token
-  # sayısını ve bütçeye sığıp sığmadığını soru başına kaydediyor.
+  # LLM'e verilecek bağlamın token üst sınırı. Koşucu sıralamadan sırayla en fazla top_k parça
+  # alır, toplam bu sınırı aşacaksa durur; @k metrikleri bu bağlamla hesaplanır. null = sınırsız.
   context_budget: 2048
   # corpus: bölümdeki bütün belgelerde ara (gerçek RAG gibi, belge bilinmiyor)
   # document: yalnız sorunun belgesinde ara (belge bilindiği varsayılır)
