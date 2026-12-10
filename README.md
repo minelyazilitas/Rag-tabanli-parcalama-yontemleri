@@ -20,6 +20,26 @@ python -m venv .venv
 pip install -e .
 ```
 
+## Deney koşucusu
+
+Kurulumdan sonra doğrulama kümesinde C1 çalıştırmak için:
+
+```sh
+python -m trchunk.run --config configs/c1.yaml --split val
+```
+
+Sonuç klasörüne `config.yaml`, `per_question.csv`, `summary.csv` ve
+`summary.json` yazılır. Başka bir yöntem için `--set method.name=C5`,
+CPU kullanmak için `--set embedding.device=cpu` ekleyebilirsiniz.
+İlk çalıştırmada model dosyaları indirilir; embedding'ler sonraki koşular için
+önbelleğe alınır.
+
+Mac'te Torch ve FAISS wheel'leri farklı OpenMP kopyaları taşıyabildiğinden,
+FAISS otomatik olarak ayrı bir süreçte ve tek iş parçacığıyla çalışır.
+Ek ortam değişkeni gerekmez. Aynı FAISS indeksi, skorlar ve dosya biçimi
+kullanılır; indeksleme ve arama sürelerine süreç başlatma/aktarım maliyeti de
+dahildir. Windows ve Linux'ta FAISS aynı süreçte çalışmaya devam eder.
+
 ## Klasörler
 
 - `src/trchunk/core` : Document ve Chunk sınıfları

@@ -38,6 +38,7 @@ from pathlib import Path
 import numpy as np
 
 from trchunk.core import Chunk
+from trchunk.retrieval import _faiss_backend as backend
 from trchunk.retrieval.embedding import Embedder
 
 INDEX_FILE = "index.faiss"
@@ -73,8 +74,6 @@ class ChunkIndex:
     def __init__(self, chunks: Sequence[Chunk], vectors: np.ndarray, embedder: Embedder | None = None,
                  *, model_info: dict | None = None):
         """Hazır vektörlerden indeks. Embedding'lemek de isteniyorsa ChunkIndex.build kullanılır."""
-        import faiss
-
         chunks = list(chunks)
         vectors = np.ascontiguousarray(vectors, dtype=np.float32)
         if not chunks:
@@ -90,12 +89,11 @@ class ChunkIndex:
         self.embedder = embedder
         self.model_info = model_info if model_info is not None else _model_info(embedder)
         start = time.perf_counter()
-        self.index = faiss.IndexFlatIP(vectors.shape[1])
-        self.index.add(vectors)
+        self.index = backend.build(vectors)
         index_seconds = time.perf_counter() - start
         self.stats = IndexStats(
             n_chunks=len(chunks), dim=int(vectors.shape[1]), embed_seconds=0.0, index_seconds=index_seconds,
-            index_bytes=int(faiss.serialize_index(self.index).nbytes), embedded_computed=0, embedded_from_cache=0,
+            index_bytes=int(backend.serialize(self.index).nbytes), embedded_computed=0, embedded_from_cache=0,
         )
         positions: dict[str, list[int]] = {}
         for i, c in enumerate(chunks):
@@ -134,24 +132,21 @@ class ChunkIndex:
         return self.search_vectors(self.embedder.embed_queries(list(queries)), k, doc_id=doc_id)
 
     def search_vectors(self, vectors: np.ndarray, k: int = 10, *, doc_id: str | None = None) -> list[list[SearchHit]]:
-        import faiss
-
         if isinstance(k, bool) or not isinstance(k, int) or k < 1:
             raise ValueError("k pozitif bir tam sayı olmalı")
         vectors = np.ascontiguousarray(np.atleast_2d(vectors), dtype=np.float32)
         if vectors.ndim != 2 or vectors.shape[1] != self.index.d:
             raise ValueError(f"Sorgu boyutu {vectors.shape}, indeks boyutu {self.index.d}")
         _check_finite(vectors, "Sorgu")
-        params = None
+        ids = None
         limit = len(self.chunks)
         if doc_id is not None:
             if doc_id not in self._by_doc:
                 raise KeyError(f"İndekste {doc_id} belgesine ait parça yok")
             ids = self._by_doc[doc_id]
-            params = faiss.SearchParameters(sel=faiss.IDSelectorBatch(ids))
             limit = len(ids)
         # Tüm adaylar alınır, sonra (-skor, eklenme sırası) ile sıralanıp ilk k seçilir (modül notu)
-        scores, idx = self.index.search(vectors, limit, params=params)
+        scores, idx = backend.search(self.index, vectors, limit, ids)
         results = []
         for row_s, row_i in zip(scores, idx):
             valid = row_i >= 0
@@ -169,11 +164,9 @@ class ChunkIndex:
         FAISS indeksi Python üzerinden yazılır (serialize_index): faiss'in kendi dosya fonksiyonu
         Windows'ta ASCII olmayan yollarda sorun çıkarabiliyor.
         """
-        import faiss
-
         directory = Path(directory)
         directory.mkdir(parents=True, exist_ok=True)
-        (directory / INDEX_FILE).write_bytes(faiss.serialize_index(self.index).tobytes())
+        (directory / INDEX_FILE).write_bytes(backend.serialize(self.index).tobytes())
         with open(directory / CHUNKS_FILE, "w", encoding="utf-8", newline="\n") as f:
             for c in self.chunks:
                 f.write(json.dumps(asdict(c), ensure_ascii=False) + "\n")
@@ -184,8 +177,6 @@ class ChunkIndex:
     @classmethod
     def load(cls, directory: str | Path, embedder: Embedder | None = None) -> ChunkIndex:
         """Kaydedilmiş indeksi yükler. Embedder verilirse indeksi oluşturan modelle aynı olmalı."""
-        import faiss
-
         directory = Path(directory)
         meta = json.loads((directory / META_FILE).read_text(encoding="utf-8"))
         if embedder is not None and _model_info(embedder) != meta["model"]:
@@ -196,10 +187,10 @@ class ChunkIndex:
         with open(directory / CHUNKS_FILE, encoding="utf-8") as f:
             chunks = [Chunk(**json.loads(line)) for line in f if line.strip()]
         raw = np.frombuffer((directory / INDEX_FILE).read_bytes(), dtype=np.uint8)
-        stored = faiss.deserialize_index(raw)
-        if stored.ntotal != len(chunks):
-            raise ValueError(f"İndeksteki vektör sayısı ({stored.ntotal}) parça sayısıyla ({len(chunks)}) uyuşmuyor")
-        index = cls(chunks, stored.reconstruct_n(0, stored.ntotal), embedder, model_info=meta["model"])
+        vectors = backend.read_vectors(raw)
+        if len(vectors) != len(chunks):
+            raise ValueError(f"İndeksteki vektör sayısı ({len(vectors)}) parça sayısıyla ({len(chunks)}) uyuşmuyor")
+        index = cls(chunks, vectors, embedder, model_info=meta["model"])
         index.stats = IndexStats(**meta["stats"])  # ölçümler oluşturulduğu andaki değerler; yükleme süresi değil
         return index
 
