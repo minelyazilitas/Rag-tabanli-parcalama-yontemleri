@@ -39,7 +39,7 @@ Kurallar:
 4. Yanıt verdiysen en son satıra dayandığın parçaların numaralarını yaz. Örnek: Kaynak: [1], [3]"""
 
 # Numara listesi tek karakter sınıfı: "[1], [3]", "[1, 3]", "1 ve 3" hepsi; iç içe tekrar yok (geri izleme patlamaz)
-_SOURCE_LINE = re.compile(r"\**\bKaynak(?:lar)?\**\s*:([\[\]\d\s,;.*ve]+)$", re.IGNORECASE)
+_SOURCE_LINE = re.compile(r"\**\bKaynak(?:lar)?\**\s*:([\[\]\d\s,;.*ve]*)$", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -62,9 +62,9 @@ def build_messages(question: str, chunks: Sequence[Chunk]) -> list[dict[str, str
 def parse_answer(raw: str, chunks: Sequence[Chunk]) -> tuple[str, tuple[str, ...]]:
     """Modelin çıktısı -> (kaynak satırı çıkarılmış yanıt, dayandığı parçaların kimlikleri)."""
     match = _SOURCE_LINE.search(raw)
-    numbers = dict.fromkeys(int(n) for n in re.findall(r"\d+", match.group(1))) if match else {}
-    if not numbers:
+    if match is None:
         return raw.strip(), ()
+    numbers = dict.fromkeys(int(n) for n in re.findall(r"\d+", match.group(1)))  # "Kaynak: []" -> boş
     return raw[:match.start()].strip(), tuple(chunks[n - 1].chunk_id for n in numbers if 1 <= n <= len(chunks))
 
 

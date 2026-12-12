@@ -57,6 +57,8 @@ def test_prompt_parcalari_numaralar_ve_kurallari_icerir():
     ("Yöntem [2] ile doğrulanmıştır.", "Yöntem [2] ile doğrulanmıştır.", ()),  # makale atfı dayanak sayılmaz
     ("Kaynak: yönetmelik 12. madde", "Kaynak: yönetmelik 12. madde", ()),
     (NO_ANSWER, NO_ANSWER, ()),
+    (f"{NO_ANSWER}  \nKaynak: []", NO_ANSWER, ()),  # gerçek Qwen çıktısı: boş kaynak listesi yanıtta kalmasın
+    (f"{NO_ANSWER}\nKaynak:", NO_ANSWER, ()),
 ])
 def test_dayanak_parcalar_kaynak_satirindan_okunur(raw, text, cited):
     assert parse_answer(raw, CHUNKS) == (text, cited)
@@ -78,6 +80,12 @@ def test_ayni_soru_ayni_yanit_ve_token_sayilari(tiny):
     assert first.input_tokens == len(tiny[1](prompt)["input_ids"])
     assert 0 <= first.output_tokens <= 12 and first.seconds > 0
     assert first.truncated == (first.output_tokens == 12)
+
+
+def test_sicaklik_sifirken_ornekleme_yok(tiny):
+    """Modelin kendi ayarı do_sample=True; sıcaklık 0'da yanıt seed'den bağımsız olmalı."""
+    raws = {make(tiny, seed=seed, max_new_tokens=30).answer("Staj kaç gün?", CHUNKS).raw_text for seed in range(5)}
+    assert len(raws) == 1
 
 
 def test_sicaklik_sifirdan_buyukse_ayni_seed_ayni_yanit(tiny):
