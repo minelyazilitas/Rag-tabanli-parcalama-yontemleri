@@ -2,6 +2,7 @@
 
     python -m trchunk.run --config configs/c1.yaml --split val
     python -m trchunk.run --config configs/c1.yaml --split val --set chunking.chunk_size=256
+    python -m trchunk.run --selected C1 --split val                         # taramada seçilen ayarlar (#77)
     python -m trchunk.run --config configs/c1.yaml --split test --final     # yalnız nihai değerlendirme (#47)
 
 Akış: bölümün belgelerini parçala -> FAISS'e indeksle -> soruları sor -> metrikleri hesapla.
@@ -11,6 +12,8 @@ Akış: bölümün belgelerini parçala -> FAISS'e indeksle -> soruları sor -> 
     per_question.csv   soru başına metrikler ve getirilen parçalar (bootstrap #89 bunu okur)
     summary.csv        tek satırlık özet: metrik ortalamaları, parça/indeks/süre bilgisi
     summary.json       aynı özet + dışlama ayrıntıları
+    answers.jsonl      yalnız llm.enabled=true: soru, beklenen yanıt, üretilen yanıt, modele verilen parçalar
+                       (puanlama #35 ve kaçınma #36 bunu okur)
 
 Kararlar:
 - Bölümler belge bazlıdır (data/splits.json). Korpusa yalnız seçilen bölümün belgeleri girer;
@@ -25,6 +28,11 @@ Kararlar:
   nDCG@10 sıralamanın kalitesini ölçtüğü için kesilmemiş ilk 10 sonuçla. Karşılaştırma için
   bütçesiz @k değerleri unbudgeted_* sütunlarında durur. context_budget: null bütçeyi kapatır.
   Token'lar şimdilik embedding tokenizer'ıyla sayılır; LLM tokenizer'ı (#33/#34) farklı sayabilir.
+- Maliyet (#34): indexing_seconds (parçalama + embedding + FAISS) ve mean_query_ms (soru tek tek
+  sorulur: embedding + arama) yalnız cost.measure_timings=true iken dolar. O modda önbellek
+  okunmaz ve model önceden ısıtılır; süreler yalnız aynı makinedeki koşular arasında karşılaştırılır.
+- Yanıt üretimi (llm.enabled, #33) bütçeli bağlamı kullanır. input_tokens / output_tokens LLM'in kendi
+  tokenizer'ıyla sayılır; context_tokens embedding tokenizer'ıyla sayıldığı için ikisi birebir tutmaz.
 - Parça boyutunu sayan ortak tokenizer embedding modeliyle aynı model/revizyondan yüklenir (#136).
 """
 
@@ -39,15 +47,17 @@ import subprocess
 import sys
 import time
 from datetime import datetime
+from functools import cache
 from pathlib import Path
 from typing import Any
 
 import yaml
 
 from trchunk.chunking import BaseChunker, chunker_class
-from trchunk.config import PROJECT_ROOT, add_config_args, config_from_args
+from trchunk.config import DEFAULT_CONFIG, PROJECT_ROOT, add_config_args, config_from_args, load_config, selected_overrides
 from trchunk.data.dataset import load_documents, load_questions
 from trchunk.evaluation.retrieval import retrieval_metrics, summarize_retrieval
+from trchunk.generation import AnswerGenerator
 from trchunk.retrieval import ChunkIndex, Embedder
 from trchunk.text import tokens
 from trchunk.text.tokens import load_tokenizer, set_tokenizer
@@ -135,7 +145,9 @@ def run_name(method: str, effective: dict, retrieval: dict, split: str) -> str:
     return re.sub(r"[^\w.-]+", "-", name)
 
 
+@cache
 def _git_commit() -> dict:
+    """Süreç başına bir kez: uzun taramada arada atılan commit, yüklü kodun commit'i değildir."""
     def git(*args):
         return subprocess.run(["git", *args], cwd=PROJECT_ROOT, capture_output=True, text=True, check=True).stdout.strip()
 
@@ -163,11 +175,23 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
     if scope not in SCOPES:
         raise ValueError(f"retrieval.scope {SCOPES} değerlerinden biri olmalı")
 
+    measure = cfg["cost"]["measure_timings"]
+    if not isinstance(measure, bool):
+        raise ValueError("cost.measure_timings true ya da false olmalı")
+    if not isinstance(cfg["llm"]["enabled"], bool):
+        raise ValueError("llm.enabled true ya da false olmalı")
+    generator = AnswerGenerator.from_config(cfg) if cfg["llm"]["enabled"] else None  # ayar hatası baştan çıksın
+
     started = datetime.now()
     docs, questions = load_split(data_dir, split)
     model = cfg["embedding"]
     set_tokenizer(load_tokenizer(model["model"], model.get("revision")))
     embedder = Embedder.from_config(cfg)
+    if measure:
+        if embedder.cache is not None:
+            embedder.cache.close()
+            embedder.cache = None
+        embedder.warm_up()
     try:
         chunker = build_chunker(cfg, embedder)
         effective = effective_settings(chunker)
@@ -184,16 +208,24 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
         else:
             ranked = [index.search(t, depth, doc_id=q["doc_id"]) for t, q in zip(texts, questions)]
         search_seconds = time.perf_counter() - t0
+        query_seconds = None
+        if measure and questions:
+            # Kullanıcı soruları tek tek sorar: gecikme toplu aramadan değil, ayrı ayrı sorgulardan
+            t0 = time.perf_counter()
+            for t, q in zip(texts, questions):
+                index.search(t, depth, doc_id=None if scope == "corpus" else q["doc_id"])
+            query_seconds = time.perf_counter() - t0
     finally:
         if getattr(embedder, "cache", None) is not None:
             embedder.cache.close()
 
     chunk_tokens = {c.chunk_id: tokens.count_tokens(c.text) for c in chunks}
     at_k = (f"evidence_recall_at_{top_k}", f"evidence_coverage_at_{top_k}", f"context_precision_at_{top_k}")
-    metric_rows, unbudgeted_rows, rows = [], [], []
+    metric_rows, unbudgeted_rows, rows, contexts = [], [], [], []
     for q, hits in zip(questions, ranked):
         doc = docs[q["doc_id"]]
         context = select_context(hits, top_k, budget, chunk_tokens)
+        contexts.append([h.chunk for h in context])
         full = retrieval_metrics(q, [h.chunk for h in hits], document=doc, corpus_chunks=chunks, k=top_k)
         cut = retrieval_metrics(q, [h.chunk for h in context], document=doc, corpus_chunks=chunks, k=top_k)
         m = {**full, **{key: cut[key] for key in at_k}}  # @k bütçeli bağlamdan, MRR/nDCG tam sıralamadan
@@ -205,11 +237,29 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
             **{key: value for key, value in m.items() if key not in ("qid", "doc_id")},
             **{f"unbudgeted_{key}": full[key] for key in at_k},
             "context_chunks": len(context), "context_tokens": context_tokens,
+            "unbudgeted_context_tokens": sum(chunk_tokens[h.chunk.chunk_id] for h in hits[:top_k]),
             "budget_cut": len(context) < min(top_k, len(hits)),
             "top_hit_same_doc": bool(hits) and hits[0].chunk.doc_id == doc.doc_id,
             "retrieved_chunk_ids": "|".join(h.chunk.chunk_id for h in hits),
             "retrieved_scores": "|".join(f"{h.score:.6f}" for h in hits),
         })
+
+    answers = []
+    if generator is not None:
+        embedder.unload()
+        generator.load()
+        for q, row, context in zip(questions, rows, contexts):
+            a = generator.answer(q["question"], context)
+            row.update({
+                "answer": a.text, "cited_chunk_ids": "|".join(a.cited_chunk_ids), "input_tokens": a.input_tokens,
+                "output_tokens": a.output_tokens, "generation_seconds": a.seconds, "answer_truncated": a.truncated,
+            })
+            answers.append({
+                "qid": q["qid"], "doc_id": q["doc_id"], "question_type": q["question_type"], "question": q["question"],
+                "reference_answer": q.get("answer"), "answer": a.text, "raw_answer": a.raw_text,
+                "cited_chunk_ids": list(a.cited_chunk_ids),
+                "context": [{"chunk_id": c.chunk_id, "text": c.text} for c in context],
+            })
 
     summary = summarize_retrieval(metric_rows)
     unbudgeted = summarize_retrieval(unbudgeted_rows)["means"]
@@ -226,11 +276,18 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
         "chunk_seconds": chunk_seconds, "embed_seconds": stats.embed_seconds, "index_seconds": stats.index_seconds,
         "index_bytes": stats.index_bytes, "embedded_computed": stats.embedded_computed,
         "embedded_from_cache": stats.embedded_from_cache, "search_seconds": search_seconds,
-        "mean_query_ms": 1000 * search_seconds / len(questions) if questions else None,
+        "timings_measured": measure,
+        "indexing_seconds": chunk_seconds + stats.build_seconds if measure else None,
+        "mean_query_ms": 1000 * query_seconds / len(questions) if query_seconds is not None else None,
         "context_budget": budget,
-        "mean_context_chunks": sum(r["context_chunks"] for r in rows) / len(rows) if rows else None,
-        "mean_context_tokens": sum(r["context_tokens"] for r in rows) / len(rows) if rows else None,
-        "budget_cut_rate": sum(r["budget_cut"] for r in rows) / len(rows) if rows else None,
+        "mean_context_chunks": _mean(rows, "context_chunks"),
+        "mean_context_tokens": _mean(rows, "context_tokens"),
+        "mean_unbudgeted_context_tokens": _mean(rows, "unbudgeted_context_tokens"),
+        "budget_cut_rate": _mean(rows, "budget_cut"),
+        "llm": cfg["llm"]["model"] if generator is not None else None,
+        "mean_input_tokens": _mean(rows, "input_tokens"), "mean_output_tokens": _mean(rows, "output_tokens"),
+        "mean_generation_seconds": _mean(rows, "generation_seconds"),
+        "answer_truncated_rate": _mean(rows, "answer_truncated"),
     }
 
     out = output_root / f"{started:%Y-%m-%d_%H%M%S}_{name}"
@@ -245,17 +302,25 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
     }
     with open(out / "config.yaml", "w", encoding="utf-8") as f:
         yaml.safe_dump({**cfg, "run_info": info}, f, allow_unicode=True, sort_keys=False)
-    _write_csv(out / "per_question.csv", rows)
-    _write_csv(out / "summary.csv", [flat])
+    write_csv(out / "per_question.csv", rows)
+    write_csv(out / "summary.csv", [flat])
     (out / "summary.json").write_text(
         json.dumps({**flat, "exclusions": summary["exclusions"], "metric_counts": summary["metric_counts"],
                     "source_incomplete_questions": summary["source_incomplete_questions"]}, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
+    if answers:
+        with open(out / "answers.jsonl", "w", encoding="utf-8", newline="\n") as f:
+            f.writelines(json.dumps(a, ensure_ascii=False) + "\n" for a in answers)
     return out
 
 
-def _write_csv(path: Path, rows: list[dict]) -> None:
+def _mean(rows: list[dict], key: str) -> float | None:
+    """Sütun ortalaması; satır yoksa ya da sütun üretilmediyse (ör. LLM kapalı) None."""
+    return sum(r[key] for r in rows) / len(rows) if rows and key in rows[0] else None
+
+
+def write_csv(path: Path, rows: list[dict]) -> None:
     # utf-8-sig: Excel Türkçe karakterleri doğru açsın
     with open(path, "w", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]) if rows else [])
@@ -268,6 +333,7 @@ def main(argv: list[str] | None = None) -> Path:
     parser = add_config_args(argparse.ArgumentParser(prog="python -m trchunk.run", description=__doc__,
                                                      formatter_class=argparse.RawDescriptionHelpFormatter))
     parser.add_argument("--split", choices=sorted(SPLITS), default="val")
+    parser.add_argument("--selected", metavar="YONTEM", help="configs/selected.yaml'daki taranmış ayarlarla koş, ör: --selected C3")
     parser.add_argument("--final", action="store_true", help="test bölümünde nihai değerlendirme (#47)")
     parser.add_argument("--data-dir", type=Path, default=PROJECT_ROOT / "data",
                         help="documents.jsonl, questions.jsonl ve splits.json klasörü")
@@ -277,7 +343,15 @@ def main(argv: list[str] | None = None) -> Path:
         parser.error("test bölümü nihai değerlendirmeye (#47) ayrılmış; yalnız --split test --final ile çalışır")
     if args.final and SPLITS[args.split] != "test":
         parser.error("--final yalnız test bölümüyle kullanılır")
-    cfg = config_from_args(args)
+    if args.selected:
+        if args.config != DEFAULT_CONFIG:
+            parser.error("--selected ile --config birlikte verilemez; seçilen ayarlar base.yaml üzerine uygulanır")
+        try:
+            cfg = load_config(overrides=[*selected_overrides(args.selected), *args.overrides])
+        except (OSError, KeyError) as error:
+            parser.error(str(error))
+    else:
+        cfg = config_from_args(args)
     output_root = args.output_dir
     if output_root is None:
         output_root = Path(cfg["paths"]["results_dir"])

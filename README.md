@@ -34,6 +34,52 @@ CPU kullanmak için `--set embedding.device=cpu` ekleyebilirsiniz.
 İlk çalıştırmada model dosyaları indirilir; embedding'ler sonraki koşular için
 önbelleğe alınır.
 
+### Ayar taraması (#77)
+
+```sh
+python -m trchunk.sweep --list   # denenecek ayarlar ve hangilerinin tamamlandığı
+python -m trchunk.sweep          # koşar; yarıda kesilirse aynı komut kaldığı yerden devam eder
+python -m trchunk.run --selected C3 --split val   # seçilen ayarla tek koşu
+```
+
+Denenecek kombinasyonlar ve seçim kuralı `configs/sweep.yaml` içindedir. Bütün
+sonuçlar `results/sweeps/<ad>/results.csv` tablosunda toplanır; `recall_at_k` gibi
+sütunlar o satırın kendi `top_k` değeriyle hesaplanır. Seçilen ayarlar
+`configs/selected.yaml` dosyasına yazılır. Tarama yalnız train/validation
+bölümünde çalışır.
+
+C1–C5 taramasının 135 satırlık tablosu: [docs/sweep_c1_c5_val.csv](docs/sweep_c1_c5_val.csv).
+
+### Maliyet ölçümü (#84)
+
+```sh
+python -m trchunk.run --selected C5 --set cost.measure_timings=true
+```
+
+Özet tablosunda parça sayısı (`n_chunks`), indeks boyutu (`index_bytes`) ve soru
+başına LLM'e giden token (`mean_context_tokens`) her koşuda doludur.
+`indexing_seconds` (parçalama + embedding + FAISS) ve `mean_query_ms` (tek soru:
+embedding + arama) yalnız bu modda ölçülür. Normal koşuda embedding'ler
+önbellekten geldiği için süreler yöntemin maliyetini göstermez ve boş bırakılır.
+Süreleri yalnız aynı makinede, başka yük yokken alınmış koşular arasında karşılaştırın.
+
+### Yanıt üretimi (#83)
+
+```sh
+pip install -e ".[llm]"   # 4-bit için accelerate ve bitsandbytes (NVIDIA)
+python -m trchunk.run --selected C3 --set llm.enabled=true
+```
+
+Ayarlardaki sabit LLM, bütçeli bağlamla her soruya yanıt üretir. Bilgi bağlamda
+yoksa "Belgede bu bilgi yok." yazması istenir; dayandığı parçalar son satırdaki
+`Kaynak: [1], [3]` ifadesinden okunur. Yanıtlar, kaynaklar ve giriş/çıkış token
+sayıları `per_question.csv` içindedir; `answers.jsonl` ayrıca beklenen yanıtı ve
+modele verilen parçaları taşır. Sıcaklık 0 ve seed sabittir.
+
+4-bit kullanılamayan makinede (ör. Mac) `--set llm.quantization=null` verin.
+Nicemleme yanıtı değiştirebileceğinden karşılaştırılacak bütün koşular aynı
+ayarla ve aynı tür makinede yapılmalıdır.
+
 Mac'te Torch ve FAISS wheel'leri farklı OpenMP kopyaları taşıyabildiğinden,
 FAISS otomatik olarak ayrı bir süreçte ve tek iş parçacığıyla çalışır.
 Ek ortam değişkeni gerekmez. Aynı FAISS indeksi, skorlar ve dosya biçimi
