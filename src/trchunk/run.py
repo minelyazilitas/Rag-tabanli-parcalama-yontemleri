@@ -26,6 +26,9 @@ Kararlar:
   nDCG@10 sıralamanın kalitesini ölçtüğü için kesilmemiş ilk 10 sonuçla. Karşılaştırma için
   bütçesiz @k değerleri unbudgeted_* sütunlarında durur. context_budget: null bütçeyi kapatır.
   Token'lar şimdilik embedding tokenizer'ıyla sayılır; LLM tokenizer'ı (#33/#34) farklı sayabilir.
+- Maliyet (#34): indexing_seconds (parçalama + embedding + FAISS) ve mean_query_ms (soru tek tek
+  sorulur: embedding + arama) yalnız cost.measure_timings=true iken dolar. O modda önbellek
+  okunmaz ve model önceden ısıtılır; süreler yalnız aynı makinedeki koşular arasında karşılaştırılır.
 - Parça boyutunu sayan ortak tokenizer embedding modeliyle aynı model/revizyondan yüklenir (#136).
 """
 
@@ -167,11 +170,20 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
     if scope not in SCOPES:
         raise ValueError(f"retrieval.scope {SCOPES} değerlerinden biri olmalı")
 
+    measure = cfg["cost"]["measure_timings"]
+    if not isinstance(measure, bool):
+        raise ValueError("cost.measure_timings true ya da false olmalı")
+
     started = datetime.now()
     docs, questions = load_split(data_dir, split)
     model = cfg["embedding"]
     set_tokenizer(load_tokenizer(model["model"], model.get("revision")))
     embedder = Embedder.from_config(cfg)
+    if measure:
+        if embedder.cache is not None:
+            embedder.cache.close()
+            embedder.cache = None
+        embedder.warm_up()
     try:
         chunker = build_chunker(cfg, embedder)
         effective = effective_settings(chunker)
@@ -188,6 +200,13 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
         else:
             ranked = [index.search(t, depth, doc_id=q["doc_id"]) for t, q in zip(texts, questions)]
         search_seconds = time.perf_counter() - t0
+        query_seconds = None
+        if measure and questions:
+            # Kullanıcı soruları tek tek sorar: gecikme toplu aramadan değil, ayrı ayrı sorgulardan
+            t0 = time.perf_counter()
+            for t, q in zip(texts, questions):
+                index.search(t, depth, doc_id=None if scope == "corpus" else q["doc_id"])
+            query_seconds = time.perf_counter() - t0
     finally:
         if getattr(embedder, "cache", None) is not None:
             embedder.cache.close()
@@ -209,6 +228,7 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
             **{key: value for key, value in m.items() if key not in ("qid", "doc_id")},
             **{f"unbudgeted_{key}": full[key] for key in at_k},
             "context_chunks": len(context), "context_tokens": context_tokens,
+            "unbudgeted_context_tokens": sum(chunk_tokens[h.chunk.chunk_id] for h in hits[:top_k]),
             "budget_cut": len(context) < min(top_k, len(hits)),
             "top_hit_same_doc": bool(hits) and hits[0].chunk.doc_id == doc.doc_id,
             "retrieved_chunk_ids": "|".join(h.chunk.chunk_id for h in hits),
@@ -230,11 +250,14 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
         "chunk_seconds": chunk_seconds, "embed_seconds": stats.embed_seconds, "index_seconds": stats.index_seconds,
         "index_bytes": stats.index_bytes, "embedded_computed": stats.embedded_computed,
         "embedded_from_cache": stats.embedded_from_cache, "search_seconds": search_seconds,
-        "mean_query_ms": 1000 * search_seconds / len(questions) if questions else None,
+        "timings_measured": measure,
+        "indexing_seconds": chunk_seconds + stats.build_seconds if measure else None,
+        "mean_query_ms": 1000 * query_seconds / len(questions) if query_seconds is not None else None,
         "context_budget": budget,
-        "mean_context_chunks": sum(r["context_chunks"] for r in rows) / len(rows) if rows else None,
-        "mean_context_tokens": sum(r["context_tokens"] for r in rows) / len(rows) if rows else None,
-        "budget_cut_rate": sum(r["budget_cut"] for r in rows) / len(rows) if rows else None,
+        "mean_context_chunks": _mean(rows, "context_chunks"),
+        "mean_context_tokens": _mean(rows, "context_tokens"),
+        "mean_unbudgeted_context_tokens": _mean(rows, "unbudgeted_context_tokens"),
+        "budget_cut_rate": _mean(rows, "budget_cut"),
     }
 
     out = output_root / f"{started:%Y-%m-%d_%H%M%S}_{name}"
@@ -257,6 +280,11 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
         encoding="utf-8",
     )
     return out
+
+
+def _mean(rows: list[dict], key: str) -> float | None:
+    """Sütun ortalaması; satır yoksa ya da sütun üretilmediyse (ör. LLM kapalı) None."""
+    return sum(r[key] for r in rows) / len(rows) if rows and key in rows[0] else None
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:

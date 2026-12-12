@@ -126,6 +126,10 @@ class Embedder:
                 self._model.max_seq_length = self.max_seq_length
         return self._model
 
+    def warm_up(self) -> None:
+        """Modeli yükler ve bir kez çalıştırır; süre ölçümüne yükleme ve ilk çağrı maliyeti karışmasın."""
+        self.model.encode(["ısınma"], batch_size=1, normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False)
+
     def cache_key(self, model_input: str) -> str:
         ident = json.dumps([self.model_name, self.revision, self.max_seq_length, model_input], ensure_ascii=False)
         return hashlib.sha256(ident.encode("utf-8")).hexdigest()

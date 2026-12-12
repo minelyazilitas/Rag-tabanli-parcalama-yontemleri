@@ -43,6 +43,9 @@ AT_K = {"recall_at_k": "evidence_recall_at_{k}", "coverage_at_k": "evidence_cove
         "unbudgeted_coverage_at_k": "unbudgeted_evidence_coverage_at_{k}",
         "unbudgeted_precision_at_k": "unbudgeted_context_precision_at_{k}"}
 
+CACHED_TIMINGS = {"timings_measured", "chunk_seconds", "embed_seconds", "index_seconds", "indexing_seconds",
+                  "search_seconds", "mean_query_ms", "embedded_computed", "embedded_from_cache"}
+
 
 def load_spec(path: Path) -> dict[str, Any]:
     spec = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
@@ -114,6 +117,8 @@ def table_row(folder: Path, settings: dict[str, Any]) -> dict[str, Any]:
     k = summary["top_k"]
     at_k = {name: summary[pattern.format(k=k)] for name, pattern in AT_K.items()}
     skip = {p.format(k=k) for p in AT_K.values()} | {"exclusions", "metric_counts", "source_incomplete_questions"}
+    if not summary.get("timings_measured"):  # önbellekli süreler yöntemin maliyeti değil, önbelleğin doluluğu
+        skip |= CACHED_TIMINGS
     return {"folder": folder.name, **{key: v for key, v in summary.items() if key not in skip}, **at_k,
             "commit": info["commit"], "dirty": info["dirty"], "settings": json.dumps(settings, ensure_ascii=False)}
 

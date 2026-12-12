@@ -39,6 +39,11 @@ retrieval:
   # document: yalnız sorunun belgesinde ara (belge bilindiği varsayılır)
   scope: corpus
 
+cost:
+  # true: embedding önbelleği kullanılmaz, indeksleme süresi ve sorgu gecikmesi gerçekten ölçülür
+  # (#34). false: bu iki sütun özet tablosunda boş kalır; önbellekten gelen süre maliyet değildir.
+  measure_timings: false
+
 seed: 491
 
 # C6 belge özellikleri; eşik yalnız eğitim/doğrulama verisinde ayarlanır.

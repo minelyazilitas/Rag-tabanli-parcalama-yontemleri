@@ -5,7 +5,7 @@ import re
 
 import pytest
 import yaml
-from conftest import DOCS, KeywordModel, cfg_for, read_csv
+from conftest import DOCS, VOCAB, KeywordModel, cfg_for, read_csv
 
 from trchunk import run as runner
 from trchunk.retrieval import Embedder
@@ -189,3 +189,60 @@ def test_c4_window_size_features_tan_etkilenmez(fakes):
     cfg = cfg_for("C4", **{"features.window_size": 3})
     chunker = runner.build_chunker(cfg, Embedder("fake", None, device="cpu", model=KeywordModel()))
     assert chunker.window_size == 1  # C4'ün kendi varsayılanı; C6'nın özellik penceresi sızmadı
+
+
+# --- Maliyet (#34) ------------------------------------------------------------------------
+
+@pytest.mark.parametrize("method", ["C1", "C5"])
+def test_maliyet_sutunlari_olcum_modunda_dolu(method, data_dir, tmp_path, fakes):
+    out = runner.run(cfg_for(method, **{"cost.measure_timings": "true"}), "val", data_dir=data_dir, output_root=tmp_path)
+    s = read_csv(out / "summary.csv")[0]
+    assert s["timings_measured"] == "True"
+    assert float(s["indexing_seconds"]) == pytest.approx(
+        float(s["chunk_seconds"]) + float(s["embed_seconds"]) + float(s["index_seconds"]))
+    for key in ("indexing_seconds", "mean_query_ms", "mean_context_tokens", "n_chunks", "index_bytes"):
+        assert float(s[key]) > 0
+    assert int(s["index_bytes"]) >= int(s["n_chunks"]) * len(VOCAB) * 4  # float32 vektörler
+
+
+def test_olcum_modunda_onbellek_okunmaz_diger_modda_sureler_bos(data_dir, tmp_path, fakes, monkeypatch):
+    from trchunk.retrieval.embedding import EmbeddingCache
+
+    class CountingModel(KeywordModel):
+        def __init__(self):
+            self.batches = []
+
+        def encode(self, texts, **kwargs):
+            self.batches.append(list(texts))
+            return super().encode(texts, **kwargs)
+
+    models = []
+
+    def from_config(cfg, **kw):
+        models.append(CountingModel())
+        return Embedder("m", None, device="cpu", model=models[-1], cache=EmbeddingCache(tmp_path / "emb.sqlite"))
+
+    monkeypatch.setattr(runner.Embedder, "from_config", from_config)
+
+    def summary(**overrides):
+        out = runner.run(cfg_for(**overrides), "val", data_dir=data_dir, output_root=tmp_path / "r")
+        return json.loads((out / "summary.json").read_text(encoding="utf-8"))
+
+    summary()
+    cached = summary()
+    assert models[1].batches == [] and cached["embedded_computed"] == 0  # her şey önbellekten
+    assert cached["timings_measured"] is False and cached["indexing_seconds"] is None and cached["mean_query_ms"] is None
+    measured = summary(**{"cost.measure_timings": "true"})
+    assert measured["embedded_from_cache"] == 0 and measured["embedded_computed"] == cached["embedded_from_cache"]
+    assert models[2].batches[0] == ["ısınma"]  # yükleme/ilk çağrı ölçümden önce
+    assert [b for b in models[2].batches if b == ["Kayıt ne zaman?"]]  # gecikme tek tek sorgudan
+    # Ölçüm modu sonucu değiştirmez
+    assert measured["evidence_recall_at_5"] == cached["evidence_recall_at_5"]
+    with pytest.raises(ValueError, match="measure_timings"):
+        summary(**{"cost.measure_timings": 3})
+
+
+def test_butcesiz_token_sutunu(data_dir, tmp_path, fakes):
+    out = runner.run(cfg_for(**{"retrieval.context_budget": 10, "retrieval.top_k": 3}), "val", data_dir=data_dir, output_root=tmp_path)
+    for r in read_csv(out / "per_question.csv"):
+        assert int(r["context_tokens"]) <= 10 < int(r["unbudgeted_context_tokens"])
