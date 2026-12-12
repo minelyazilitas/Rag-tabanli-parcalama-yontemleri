@@ -1,5 +1,8 @@
 # 29 — C6 strateji ve boyut seçimi
 
+Bu sayfa başlangıç politikasının tarihsel kabul kaydıdır. 31. görevde seçilen
+güncel politika ve kalite/maliyet sonuçları [kalibrasyon kaydındadır](c6_tuning.md).
+
 `get_chunker("C6")`, sorgu gelmeden önce her belgeden 28. görevdeki ortak
 özellikleri çıkarır. `configs/c6.yaml` içindeki sıralı kurallardan ilk eşleşen
 strateji ve ilk eşleşen boyut kuralı ayrı ayrı seçilir. Bu dosya yalnız C6

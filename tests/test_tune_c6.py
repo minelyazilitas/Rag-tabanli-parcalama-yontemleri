@@ -130,3 +130,44 @@ def test_explicit_policy_resume_does_not_depend_on_unused_default(tmp_path, monk
     assert sweep.config_key(explicit, "validation", "data") == explicit_before
     explicit["method"]["params"]["policy"]["overlap"] = 0.2
     assert sweep.config_key(explicit, "validation", "data") != explicit_before
+
+
+def test_published_choice_replays_and_matches_live_evaluation_config():
+    docs = PROJECT_ROOT / "docs"
+    selection = json.loads((docs / "c6_tuning_selection.json").read_text(encoding="utf-8"))
+    protocol = json.loads((docs / "c6_tuning_protocol.json").read_text(encoding="utf-8"))
+    assert tune_c6.digest(protocol) == selection["protocol_sha256"]
+    rows = read_csv(docs / "c6_threshold_search.csv")
+    numeric = (*tune_c6.METRICS,)
+    rows = [{**r, **{k: float(r[k]) for k in numeric}} for r in rows]
+    baseline_hash = tune_c6.digest(load_config(PROJECT_ROOT / "configs/c6_initial.yaml")["c6"])
+    baseline = next(r for r in rows if r["policy_sha256"] == baseline_hash)
+    replayed = tune_c6.choose(rows, baseline, protocol["spec"]["tolerance_questions"])
+    current = load_config(tune_c6.DEFAULT_POLICY)["c6"]
+    assert replayed["policy_sha256"] == selection["chosen"]["policy_sha256"] == tune_c6.digest(current)
+    assert len(rows) == len(protocol["candidates"]) == 24
+    evaluation = load_config(PROJECT_ROOT / "configs/c6_eval.yaml")
+    assert evaluation["method"]["name"] == "C6" and evaluation["method"]["params"] == {}
+    assert evaluation["retrieval"] == protocol["base"]["retrieval"]
+    assert evaluation["features"] == protocol["base"]["features"]
+    assert evaluation["seed"] == protocol["base"]["seed"]
+    def scientific(c):
+        return {k: v for k, v in c["embedding"].items() if k not in ("device", "batch_size")}
+
+    assert scientific(evaluation) == scientific(protocol["base"])
+
+
+@pytest.mark.parametrize("text", ["Ali bugün geldi. Can yarın gelir.",
+                                    "Veritabanı kayıt tutar. Ekmek fırında pişer. " * 4,
+                                    "BİRİNCİ BÖLÜM\nMADDE 1- Amaç\n(1) İlk kural.\n(2) İkinci kural.\n"])
+def test_calibrated_default_matches_explicit_policy(text):
+    from test_c6_adaptive import TopicEmbedder, words
+
+    from trchunk.chunking.adaptive import AdaptiveChunker
+    from trchunk.core import Document
+
+    common = {"embedder": TopicEmbedder(), "count_tokens": words, "chunk_size": 10}
+    implicit = AdaptiveChunker(**common)
+    explicit = AdaptiveChunker(policy=load_config(tune_c6.DEFAULT_POLICY)["c6"], **common)
+    doc = Document("d", text)
+    assert implicit.chunk_with_decision(doc) == explicit.chunk_with_decision(doc)

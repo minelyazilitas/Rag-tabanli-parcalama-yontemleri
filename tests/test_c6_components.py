@@ -33,7 +33,7 @@ def test_a2_does_not_forge_zero_density_or_match_stable_topic_rule():
     assert d.features["mean_sentence_similarity"] is None
     assert d.method == "C2"
     # 8400 token olması yetmez: ölçülmeyen yoğunluk < 0.2 sayılıp 1024 seçilmemeli.
-    assert d.size_rule == "default" and d.requested_chunk_size == 512
+    assert d.size_rule == "default" and d.requested_chunk_size == chunker.policy["default_chunk_size"]
     assert "".join(c.text[c.metadata["base_start_char"] - c.start_char:] for c in chunks) == doc.text
 
 
@@ -107,7 +107,8 @@ def test_all_component_combinations_preserve_budget_coverage_and_metadata(flags)
     components = dict(zip(DEFAULT_COMPONENTS, flags))
     emb = TopicEmbedder() if components["semantic_transitions"] else ForbiddenEmbedder()
     chunker = AdaptiveChunker(chunk_size=10, overlap=0.2, components=components, embedder=emb, count_tokens=words)
-    for doc in [law_doc(), topic_doc(), Document("crlf", "İlk cümle burada.\r\n\r\nİkinci cümle burada. " * 5)]:
+    for doc in [law_doc(), topic_doc(), Document("crlf", "İlk cümle burada.\r\n\r\nİkinci cümle burada. " * 5),
+                Document("alternating", "Veritabanı kayıt tutar. Ekmek fırında pişer. " * 4)]:
         chunks, d = chunker.chunk_with_decision(doc)
         check_chunks(doc, chunks)
         assert chunks

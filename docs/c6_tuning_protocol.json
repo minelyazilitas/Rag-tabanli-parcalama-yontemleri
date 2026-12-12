@@ -1,0 +1,2362 @@
+{
+  "spec": {
+    "name": "c6_thresholds_v1",
+    "base": "base.yaml",
+    "initial_policy": "c6_initial.yaml",
+    "selected_configs": "selected.yaml",
+    "split": "validation",
+    "top_k": 10,
+    "context_budget": 2048,
+    "tolerance_questions": 1,
+    "grid": {
+      "structural_density": [
+        0.4,
+        0.7
+      ],
+      "table_ratio": [
+        0.08,
+        0.16
+      ],
+      "topic_transition_density": [
+        0.2,
+        0.6
+      ],
+      "profiles": [
+        {
+          "name": "initial",
+          "default_size": 512,
+          "frequent_size": 256,
+          "stable_size": 1024,
+          "threshold_mode": "fixed",
+          "threshold": 0.5
+        },
+        {
+          "name": "small",
+          "default_size": 256,
+          "frequent_size": 128,
+          "stable_size": 512,
+          "threshold_mode": "fixed",
+          "threshold": 0.5
+        },
+        {
+          "name": "percentile",
+          "default_size": 512,
+          "frequent_size": 256,
+          "stable_size": 1024,
+          "threshold_mode": "percentile",
+          "threshold": 20
+        }
+      ]
+    }
+  },
+  "base": {
+    "embedding": {
+      "model": "BAAI/bge-m3",
+      "revision": "5617a9f61b028005a4858fdac845db406aefb181",
+      "max_seq_length": 1536,
+      "device": "auto",
+      "batch_size": 8,
+      "query_prefix": "",
+      "passage_prefix": ""
+    },
+    "llm": {
+      "enabled": false,
+      "model": "Qwen/Qwen3-4B-Instruct-2507",
+      "revision": "cdbee75f17c01a7cc42f958dc650907174af0554",
+      "quantization": "4bit",
+      "device": "auto",
+      "temperature": 0,
+      "max_new_tokens": 256
+    },
+    "method": {
+      "name": "C1",
+      "params": {}
+    },
+    "chunking": {
+      "chunk_size": 512,
+      "overlap": 0.1
+    },
+    "retrieval": {
+      "top_k": 10,
+      "context_budget": 2048,
+      "scope": "corpus"
+    },
+    "cost": {
+      "measure_timings": false
+    },
+    "seed": 491,
+    "features": {
+      "similarity_threshold": 0.5,
+      "window_size": 1
+    },
+    "paths": {
+      "raw_dir": "data/raw",
+      "processed_dir": "data/processed",
+      "results_dir": "results",
+      "cache_dir": "/tmp/rag-mac-fresh-cache"
+    }
+  },
+  "references": {
+    "sweep": {
+      "name": "c1_c5",
+      "split": "validation",
+      "configs": 135,
+      "tolerance_questions": 1,
+      "evaluated_questions": 58,
+      "commits": [
+        "676b870962ad6b7e71f6165d39667ba43dad5297"
+      ]
+    },
+    "methods": {
+      "C1": {
+        "settings": {
+          "method.name": "C1",
+          "chunking.chunk_size": 256,
+          "chunking.overlap": 0.2,
+          "retrieval.top_k": 10
+        },
+        "scores": {
+          "recall_at_k": 0.7921,
+          "best_recall_at_k": 0.7921,
+          "coverage_at_k": 0.7886,
+          "mrr_at_10": 0.6947,
+          "ndcg_at_10": 0.6351,
+          "mean_context_tokens": 2035.0145,
+          "mean_context_chunks": 8.0,
+          "n_chunks": 1185,
+          "equivalent_configs": 1
+        }
+      },
+      "C2": {
+        "settings": {
+          "method.name": "C2",
+          "chunking.chunk_size": 256,
+          "chunking.overlap": 0.0,
+          "retrieval.top_k": 10
+        },
+        "scores": {
+          "recall_at_k": 0.819,
+          "best_recall_at_k": 0.819,
+          "coverage_at_k": 0.8247,
+          "mrr_at_10": 0.666,
+          "ndcg_at_10": 0.6587,
+          "mean_context_tokens": 1913.5362,
+          "mean_context_chunks": 9.2754,
+          "n_chunks": 1299,
+          "equivalent_configs": 3
+        }
+      },
+      "C3": {
+        "settings": {
+          "method.name": "C3",
+          "chunking.chunk_size": 256,
+          "chunking.overlap": 0.0,
+          "retrieval.top_k": 10
+        },
+        "scores": {
+          "recall_at_k": 0.8046,
+          "best_recall_at_k": 0.8046,
+          "coverage_at_k": 0.8045,
+          "mrr_at_10": 0.6725,
+          "ndcg_at_10": 0.666,
+          "mean_context_tokens": 1924.3333,
+          "mean_context_chunks": 8.2174,
+          "n_chunks": 1028,
+          "equivalent_configs": 1
+        }
+      },
+      "C4": {
+        "settings": {
+          "method.name": "C4",
+          "chunking.chunk_size": 256,
+          "chunking.overlap": 0.2,
+          "retrieval.top_k": 10
+        },
+        "scores": {
+          "recall_at_k": 0.8428,
+          "best_recall_at_k": 0.8428,
+          "coverage_at_k": 0.8416,
+          "mrr_at_10": 0.6759,
+          "ndcg_at_10": 0.6583,
+          "mean_context_tokens": 1938.0725,
+          "mean_context_chunks": 9.4203,
+          "n_chunks": 1402,
+          "equivalent_configs": 1
+        }
+      },
+      "C5": {
+        "settings": {
+          "method.name": "C5",
+          "chunking.chunk_size": 256,
+          "chunking.overlap": 0.0,
+          "retrieval.top_k": 10
+        },
+        "scores": {
+          "recall_at_k": 0.7921,
+          "best_recall_at_k": 0.8046,
+          "coverage_at_k": 0.8022,
+          "mrr_at_10": 0.6489,
+          "ndcg_at_10": 0.6517,
+          "mean_context_tokens": 1887.971,
+          "mean_context_chunks": 9.087,
+          "n_chunks": 1371,
+          "equivalent_configs": 3
+        }
+      }
+    }
+  },
+  "candidates": [
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 512,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.4
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.08
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.2
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 256
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 1024
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "fixed",
+          "threshold": 0.5,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "6b7349f62c7e582b10b260ff50238726462f4eac2e9167f047ad1f72cc23ef90",
+      "parameters": {
+        "profile": "initial_policy"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 256,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.4
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.08
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.2
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 128
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 512
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "fixed",
+          "threshold": 0.5,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "6862de4408ea05b9039a5ce54dc12585a8862a87f6722e0fb279c8318710e71d",
+      "parameters": {
+        "structural_density": 0.4,
+        "table_ratio": 0.08,
+        "topic_transition_density": 0.2,
+        "profile": "small"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 512,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.4
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.08
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.2
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 256
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 1024
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "percentile",
+          "threshold": 20,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "47775d2743823e0be6252e22b08e579742da15e1f3f219db6d59966af78d8e5d",
+      "parameters": {
+        "structural_density": 0.4,
+        "table_ratio": 0.08,
+        "topic_transition_density": 0.2,
+        "profile": "percentile"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 512,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.4
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.08
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.6
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 256
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 1024
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "fixed",
+          "threshold": 0.5,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "f8ab851fcd4863c9bfc7556ffd9cb2386c4ba3e46f98cea1edb6cd572c65be06",
+      "parameters": {
+        "structural_density": 0.4,
+        "table_ratio": 0.08,
+        "topic_transition_density": 0.6,
+        "profile": "initial"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 256,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.4
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.08
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.6
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 128
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 512
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "fixed",
+          "threshold": 0.5,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "db1a5bd4b27b680927b0334dc036dbe818edbf1c4979ec1431ce4fdfc804db9d",
+      "parameters": {
+        "structural_density": 0.4,
+        "table_ratio": 0.08,
+        "topic_transition_density": 0.6,
+        "profile": "small"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 512,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.4
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.08
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.6
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 256
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 1024
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "percentile",
+          "threshold": 20,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "6873cb24e7323a9ed1f3efa524c39a79181a59af7bb4315fc6e580e93a7ff8ea",
+      "parameters": {
+        "structural_density": 0.4,
+        "table_ratio": 0.08,
+        "topic_transition_density": 0.6,
+        "profile": "percentile"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 512,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.4
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.16
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.2
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 256
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 1024
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "fixed",
+          "threshold": 0.5,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "994de1c8db0b86446bd32e5e97f5a454ad63bec4f0ba1d388278a01767f32fba",
+      "parameters": {
+        "structural_density": 0.4,
+        "table_ratio": 0.16,
+        "topic_transition_density": 0.2,
+        "profile": "initial"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 256,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.4
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.16
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.2
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 128
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 512
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "fixed",
+          "threshold": 0.5,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "a60fef3add5723171b1eb3f81870c2b2a48a41b64530778288fbe17bfebd5064",
+      "parameters": {
+        "structural_density": 0.4,
+        "table_ratio": 0.16,
+        "topic_transition_density": 0.2,
+        "profile": "small"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 512,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.4
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.16
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.2
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 256
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 1024
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "percentile",
+          "threshold": 20,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "8b8ec9a70f723421ca149c4cf52a59341ecb178246ea6e817bddabc3a29ccd1d",
+      "parameters": {
+        "structural_density": 0.4,
+        "table_ratio": 0.16,
+        "topic_transition_density": 0.2,
+        "profile": "percentile"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 512,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.4
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.16
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.6
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 256
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 1024
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "fixed",
+          "threshold": 0.5,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "274d047458cf83a38a6f32ded991ce5655e6f6515e4cff451cc1cec14bf69535",
+      "parameters": {
+        "structural_density": 0.4,
+        "table_ratio": 0.16,
+        "topic_transition_density": 0.6,
+        "profile": "initial"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 256,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.4
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.16
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.6
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 128
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 512
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "fixed",
+          "threshold": 0.5,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "00382449db43fab654913d5a7b64a43b1c0b947d229a5aac5711f06228650f72",
+      "parameters": {
+        "structural_density": 0.4,
+        "table_ratio": 0.16,
+        "topic_transition_density": 0.6,
+        "profile": "small"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 512,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.4
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.16
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.6
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 256
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 1024
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "percentile",
+          "threshold": 20,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "75df8fd473fdffe70557d2b2b7f381959e5ebd15305b3c2d4d4fd43488603f73",
+      "parameters": {
+        "structural_density": 0.4,
+        "table_ratio": 0.16,
+        "topic_transition_density": 0.6,
+        "profile": "percentile"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 512,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.7
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.08
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.2
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 256
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 1024
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "fixed",
+          "threshold": 0.5,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "489cea3f0d2ca43f7dc6794b588c9734a9b4a1a054ae120a1e8a1ae658bc9e4a",
+      "parameters": {
+        "structural_density": 0.7,
+        "table_ratio": 0.08,
+        "topic_transition_density": 0.2,
+        "profile": "initial"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 256,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.7
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.08
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.2
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 128
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 512
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "fixed",
+          "threshold": 0.5,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "68eed7c020c030651e98ad786ee3288c6ec91f83fcdd2cf136ab801b5ed0bd01",
+      "parameters": {
+        "structural_density": 0.7,
+        "table_ratio": 0.08,
+        "topic_transition_density": 0.2,
+        "profile": "small"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 512,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.7
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.08
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.2
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 256
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 1024
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "percentile",
+          "threshold": 20,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "182fedfe2b44d853bac8f79e322d49118bda275674a50dfd73cb45c520362cf3",
+      "parameters": {
+        "structural_density": 0.7,
+        "table_ratio": 0.08,
+        "topic_transition_density": 0.2,
+        "profile": "percentile"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 512,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.7
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.08
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.6
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 256
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 1024
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "fixed",
+          "threshold": 0.5,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "e74b75f3693d0492bdc855316ff2f748a2e7f6afcc8808b154b07103888bbcca",
+      "parameters": {
+        "structural_density": 0.7,
+        "table_ratio": 0.08,
+        "topic_transition_density": 0.6,
+        "profile": "initial"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 256,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.7
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.08
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.6
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 128
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 512
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "fixed",
+          "threshold": 0.5,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "a864b1890a3ba22227e992f6297fd91a3035406e0b89961034530e048065da34",
+      "parameters": {
+        "structural_density": 0.7,
+        "table_ratio": 0.08,
+        "topic_transition_density": 0.6,
+        "profile": "small"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 512,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.7
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.08
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.6
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 256
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 1024
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "percentile",
+          "threshold": 20,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "a80aafea54e884523d01c912b926bf743c0eaad8584b108c9d8908b9b80a2ece",
+      "parameters": {
+        "structural_density": 0.7,
+        "table_ratio": 0.08,
+        "topic_transition_density": 0.6,
+        "profile": "percentile"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 512,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.7
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.16
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.2
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 256
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 1024
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "fixed",
+          "threshold": 0.5,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "e6e0f7c67c05576f2671e010e5ff52446c7e2c9aa69f0bf78167da16ce51021f",
+      "parameters": {
+        "structural_density": 0.7,
+        "table_ratio": 0.16,
+        "topic_transition_density": 0.2,
+        "profile": "initial"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 256,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.7
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.16
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.2
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 128
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 512
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "fixed",
+          "threshold": 0.5,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "f8e6ad8c88093c74dfd6ffaea4429f2fe1f2caa72adbf15708d5e08a9684b3d2",
+      "parameters": {
+        "structural_density": 0.7,
+        "table_ratio": 0.16,
+        "topic_transition_density": 0.2,
+        "profile": "small"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 512,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.7
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.16
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.2
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 256
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 1024
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "percentile",
+          "threshold": 20,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "f13246ac4f453d544c5d0e3ad49c96087a4e0ae6a679b9bf36ee97cc75d8e0a6",
+      "parameters": {
+        "structural_density": 0.7,
+        "table_ratio": 0.16,
+        "topic_transition_density": 0.2,
+        "profile": "percentile"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 512,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.7
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.16
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.6
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 256
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 1024
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "fixed",
+          "threshold": 0.5,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "5211fa5df837628f77d67d75357001dcb91e20bdeec906936837de85104125a6",
+      "parameters": {
+        "structural_density": 0.7,
+        "table_ratio": 0.16,
+        "topic_transition_density": 0.6,
+        "profile": "initial"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 256,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.7
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.16
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.6
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 128
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 512
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "fixed",
+          "threshold": 0.5,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "1f4b7fc578529f4b5c4d050cc58f94dd2659ff95fa391bb84fb57b31256b19a2",
+      "parameters": {
+        "structural_density": 0.7,
+        "table_ratio": 0.16,
+        "topic_transition_density": 0.6,
+        "profile": "small"
+      }
+    },
+    {
+      "policy": {
+        "fallback_method": "C2",
+        "fixed_method": "C2",
+        "default_chunk_size": 512,
+        "overlap": 0.1,
+        "components": {
+          "structural_boundaries": true,
+          "semantic_transitions": true,
+          "adaptive_size": true,
+          "overlap": true,
+          "strategy_selection": true
+        },
+        "strategy_rules": [
+          {
+            "name": "structural_document",
+            "when": {
+              "structural_density": {
+                "gte": 0.7
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "table_document",
+            "when": {
+              "table_ratio": {
+                "gte": 0.16
+              }
+            },
+            "method": "C5"
+          },
+          {
+            "name": "topic_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.6
+              }
+            },
+            "method": "C4"
+          }
+        ],
+        "size_rules": [
+          {
+            "name": "frequent_transitions",
+            "when": {
+              "sentence_boundary_count": {
+                "gte": 2
+              },
+              "topic_transition_density": {
+                "gte": 0.35
+              }
+            },
+            "chunk_size": 256
+          },
+          {
+            "name": "long_stable_document",
+            "when": {
+              "token_count": {
+                "gte": 8192
+              },
+              "topic_transition_density": {
+                "lt": 0.2
+              }
+            },
+            "chunk_size": 1024
+          }
+        ],
+        "semantic": {
+          "threshold_mode": "percentile",
+          "threshold": 20,
+          "min_chunk_ratio": 0.25
+        },
+        "structure": {
+          "include_heading_in_embedding": false
+        }
+      },
+      "policy_sha256": "d74ac91386c3c47c41ee7d27c335c2d1fd7dae0fa04e9d9404aebabe4b06c7df",
+      "parameters": {
+        "structural_density": 0.7,
+        "table_ratio": 0.16,
+        "topic_transition_density": 0.6,
+        "profile": "percentile"
+      }
+    }
+  ],
+  "data_sha256": "cdb08e151b7be58bdb1260ea3bca491231a607b4472fb5bc34b2e08593be4c0f",
+  "sources": {
+    "src/trchunk/__init__.py": "91447944015cec709e8aa7655f7e9d64e1e4508e7023a57fe3746911c0fc6fed",
+    "src/trchunk/chunking/__init__.py": "6f6c86a478f862e9901b0a490eb5779e40b03c98183c56aef16a27a8664a9e35",
+    "src/trchunk/chunking/adaptive.py": "fe20d8bcdfbcd10b635988a36521b4837905be641b4bfcb7bbf52bba6ada68c3",
+    "src/trchunk/chunking/base.py": "8cfd837cea377a6de1b396256f07ad17b137d37dcee8148ae271f54bfb0262d8",
+    "src/trchunk/chunking/dummy.py": "9889a865b608b10a95770ca966ce75a2f4001261900c7b472c7b28c32e89bd67",
+    "src/trchunk/chunking/features.py": "9c4cbc99adf68db685e6722a66d19698c1d42b1690a944708b2c6094cff51bc9",
+    "src/trchunk/chunking/fixed.py": "eb1b7fdbc42c41d8284f177605ffc09fc9ada22622f10fc687d94adf717a2c21",
+    "src/trchunk/chunking/packing.py": "114e3945f488c9784d88e96dd7ab4f740bf72e6755170644fe43887aa538e586",
+    "src/trchunk/chunking/recursive.py": "91e5c4c966d4089607acdef2803776ea85b17d77e91445756cefd7aa7e444d68",
+    "src/trchunk/chunking/registry.py": "0bc21d46c1ff007df5512f843bff030c08db824bb46feaad6fd8416a9d05129e",
+    "src/trchunk/chunking/semantic.py": "ff212fac0abd198cf2d30a10b658bfd540a52e0fd00659b223c4fb3138f467bf",
+    "src/trchunk/chunking/sentence.py": "e900ac2f74070ca5de9cd4024c9f40d07000978e471db6f3d5ff377b2a5d0a9b",
+    "src/trchunk/chunking/structure.py": "6f68b28f74d2e490b6635aac18c64c5bda91a43555f02c7f14182abd9d2c9498",
+    "src/trchunk/config.py": "b4e54d41edaa1a6cba16da61b7e84231274a4f5b9111a2f0143a5c9da050a969",
+    "src/trchunk/core/__init__.py": "1cec4802b3bf0ae5f6db78c009714c60511d0982f9af85cea7a784358711bd82",
+    "src/trchunk/core/models.py": "c1724f79eca49bb5040a85c0765b948443f7828492a6e69f655e66d2f5268b0f",
+    "src/trchunk/data/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/trchunk/data/clean.py": "68128234c7960bafe2c884eb5b855b4082a10fe34ed1d0d367e0758b655151fe",
+    "src/trchunk/data/dataset.py": "ec55a61b77f0d47eb59da6500ac076f3d770838cccb18917bd76816a6eeabc7e",
+    "src/trchunk/data/spans.py": "ea60f8c5d7e24ff6d8b9bfa263c44b5be120c3946860c8723030f6eeb2a6a331",
+    "src/trchunk/evaluation/__init__.py": "84ccac398b7ed9a1b50554d702bcfe710dc7a49932ac5ea1da70f61038d1e708",
+    "src/trchunk/evaluation/retrieval.py": "be372e3ddf58f96d93b2ab48b57830827555b03cc0d8b66049277a012b1fb6f9",
+    "src/trchunk/experiments/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "src/trchunk/generation/__init__.py": "e53b7cdbe6d6f55dffc838b26fcc57e8854f3b215d4fe361da52ba294b8ac8d7",
+    "src/trchunk/generation/answer.py": "e828e8a8b60e7a41a195664c7d224f8129c0b6a9474fa611abbb92fee137107d",
+    "src/trchunk/retrieval/__init__.py": "0c2fa0472f0928d0fdc5acd133de4150613a62bcd09e11a4a3da28bde47fef40",
+    "src/trchunk/retrieval/_faiss_backend.py": "b9021da4e154a83dc845f6c098500d60c1f9d5c159260ba9ba78f49e8a790cc6",
+    "src/trchunk/retrieval/_faiss_worker.py": "ed0f45a9f8cf26cc590e2e3569a92c3f3567d314621abe107a4c71cc0ff663b2",
+    "src/trchunk/retrieval/device.py": "1e9b32035def05ea2d3570355caa2cd289c5f1c0e4c79ad394f3953e9b8f247b",
+    "src/trchunk/retrieval/embedding.py": "ed904d003c43b8f1d2bbdc359a3fd691194cf328ed59bc7b69bab18e65d2f442",
+    "src/trchunk/retrieval/index.py": "0ee239ba59a0a699a6b978c69391c7b46a12cd1534eb333aa89bd22ab6af2876",
+    "src/trchunk/run.py": "e953cd6ae6e9528de77fda4339d09c97d3af6f5fe4aaf5185e0e27650ae3ef91",
+    "src/trchunk/sweep.py": "243c32f07f7b2fdcad1c16c5b97fbee69edb16ddd86f3e1c7e348fc1af7abfec",
+    "src/trchunk/text/__init__.py": "7881bba3ccd19a1dce38c8df114ad79097aeb11137c08710073dc058f417e51f",
+    "src/trchunk/text/sentences.py": "077923a2871306d5ffbf3277427795c6afe7bd26e6d247ef8c1d5457d8b3c8bf",
+    "src/trchunk/text/similarity.py": "ba17e05fdc7c2182982b8ea4563b7a87e22000344068130e40631d77a3b3bb1c",
+    "src/trchunk/text/statistics.py": "41812bc9e2edebc2671477db2159f72e766549e85b0d08c6fc80528e5c6e9cd4",
+    "src/trchunk/text/structure.py": "048d85c1cef6758dcc35b5034a762eefc1b43eadd40ba8d7a12a6fd59fe7033c",
+    "src/trchunk/text/tokens.py": "f1c11eee3ec89e0838185b8a2dd11d13cc950dbea98ffcf53cda90eed74b90b2",
+    "src/trchunk/tune_c6.py": "96174c8efa0ea20d4bd7c42c1b40f71cd7249c4263e4ef45731441c51d5fb8cd"
+  }
+}

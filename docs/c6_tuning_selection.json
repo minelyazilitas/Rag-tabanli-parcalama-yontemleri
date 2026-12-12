@@ -1,0 +1,128 @@
+{
+  "protocol_sha256": "b33b65d3aca94f752409f43eea121d5808ae487e8b14ebaf8c5696e038040d2e",
+  "baseline": {
+    "top_k": 10,
+    "context_budget": 2048,
+    "evaluated_questions": 58,
+    "recall_at_k": 0.7933497536945813,
+    "coverage_at_k": 0.7936007659174594,
+    "mrr_at_10": 0.6440065681444992,
+    "ndcg_at_10": 0.6384086304880064,
+    "mean_context_tokens": 1757.840579710145,
+    "mean_context_chunks": 8.840579710144928,
+    "n_chunks": 1428
+  },
+  "chosen": {
+    "top_k": 10,
+    "context_budget": 2048,
+    "evaluated_questions": 58,
+    "recall_at_k": 0.819047619047619,
+    "coverage_at_k": 0.8139469033557025,
+    "mrr_at_10": 0.6483169129720854,
+    "ndcg_at_10": 0.6290524661299647,
+    "mean_context_tokens": 1137.231884057971,
+    "mean_context_chunks": 9.898550724637682,
+    "n_chunks": 2495,
+    "policy_sha256": "db1a5bd4b27b680927b0334dc036dbe818edbf1c4979ec1431ce4fdfc804db9d",
+    "best_recall_at_k": 0.8348522167487684,
+    "feasible_candidates": 11,
+    "equivalent_candidates": 4,
+    "parameters": {
+      "structural_density": 0.4,
+      "table_ratio": 0.08,
+      "topic_transition_density": 0.6,
+      "profile": "small"
+    },
+    "policy": {
+      "fallback_method": "C2",
+      "fixed_method": "C2",
+      "default_chunk_size": 256,
+      "overlap": 0.1,
+      "components": {
+        "structural_boundaries": true,
+        "semantic_transitions": true,
+        "adaptive_size": true,
+        "overlap": true,
+        "strategy_selection": true
+      },
+      "strategy_rules": [
+        {
+          "name": "structural_document",
+          "when": {
+            "structural_density": {
+              "gte": 0.4
+            }
+          },
+          "method": "C5"
+        },
+        {
+          "name": "table_document",
+          "when": {
+            "table_ratio": {
+              "gte": 0.08
+            }
+          },
+          "method": "C5"
+        },
+        {
+          "name": "topic_transitions",
+          "when": {
+            "sentence_boundary_count": {
+              "gte": 2
+            },
+            "topic_transition_density": {
+              "gte": 0.6
+            }
+          },
+          "method": "C4"
+        }
+      ],
+      "size_rules": [
+        {
+          "name": "frequent_transitions",
+          "when": {
+            "sentence_boundary_count": {
+              "gte": 2
+            },
+            "topic_transition_density": {
+              "gte": 0.35
+            }
+          },
+          "chunk_size": 128
+        },
+        {
+          "name": "long_stable_document",
+          "when": {
+            "token_count": {
+              "gte": 8192
+            },
+            "topic_transition_density": {
+              "lt": 0.2
+            }
+          },
+          "chunk_size": 512
+        }
+      ],
+      "semantic": {
+        "threshold_mode": "fixed",
+        "threshold": 0.5,
+        "min_chunk_ratio": 0.25
+      },
+      "structure": {
+        "include_heading_in_embedding": false
+      }
+    },
+    "folder": "2026-12-12_233442_C6_policy-cap512-ov0.1_k10_corpus_validation"
+  },
+  "distributions": {
+    "initial": {
+      "C4": 7,
+      "C5": 5
+    },
+    "tuned": {
+      "C2": 6,
+      "C5": 5,
+      "C4": 1
+    }
+  }
+}
