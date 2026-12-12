@@ -13,6 +13,7 @@ Vektörler normalize edilir (kosinüs benzerliği = iç çarpım).
 
 from __future__ import annotations
 
+import gc
 import hashlib
 import json
 import sqlite3
@@ -129,6 +130,17 @@ class Embedder:
     def warm_up(self) -> None:
         """Modeli yükler ve bir kez çalıştırır; süre ölçümüne yükleme ve ilk çağrı maliyeti karışmasın."""
         self.model.encode(["ısınma"], batch_size=1, normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False)
+
+    def unload(self) -> None:
+        """Modeli bellekten atar (gerekirse yeniden yüklenir); ekran kartında LLM'e yer açmak için."""
+        if self._model is None:
+            return
+        self._model = None
+        if self.device.startswith("cuda"):
+            import torch
+
+            gc.collect()
+            torch.cuda.empty_cache()
 
     def cache_key(self, model_input: str) -> str:
         ident = json.dumps([self.model_name, self.revision, self.max_seq_length, model_input], ensure_ascii=False)

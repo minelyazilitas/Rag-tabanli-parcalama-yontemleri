@@ -12,6 +12,8 @@ Akış: bölümün belgelerini parçala -> FAISS'e indeksle -> soruları sor -> 
     per_question.csv   soru başına metrikler ve getirilen parçalar (bootstrap #89 bunu okur)
     summary.csv        tek satırlık özet: metrik ortalamaları, parça/indeks/süre bilgisi
     summary.json       aynı özet + dışlama ayrıntıları
+    answers.jsonl      yalnız llm.enabled=true: soru, beklenen yanıt, üretilen yanıt, modele verilen parçalar
+                       (puanlama #35 ve kaçınma #36 bunu okur)
 
 Kararlar:
 - Bölümler belge bazlıdır (data/splits.json). Korpusa yalnız seçilen bölümün belgeleri girer;
@@ -29,6 +31,8 @@ Kararlar:
 - Maliyet (#34): indexing_seconds (parçalama + embedding + FAISS) ve mean_query_ms (soru tek tek
   sorulur: embedding + arama) yalnız cost.measure_timings=true iken dolar. O modda önbellek
   okunmaz ve model önceden ısıtılır; süreler yalnız aynı makinedeki koşular arasında karşılaştırılır.
+- Yanıt üretimi (llm.enabled, #33) bütçeli bağlamı kullanır. input_tokens / output_tokens LLM'in kendi
+  tokenizer'ıyla sayılır; context_tokens embedding tokenizer'ıyla sayıldığı için ikisi birebir tutmaz.
 - Parça boyutunu sayan ortak tokenizer embedding modeliyle aynı model/revizyondan yüklenir (#136).
 """
 
@@ -53,6 +57,7 @@ from trchunk.chunking import BaseChunker, chunker_class
 from trchunk.config import DEFAULT_CONFIG, PROJECT_ROOT, add_config_args, config_from_args, load_config, selected_overrides
 from trchunk.data.dataset import load_documents, load_questions
 from trchunk.evaluation.retrieval import retrieval_metrics, summarize_retrieval
+from trchunk.generation import AnswerGenerator
 from trchunk.retrieval import ChunkIndex, Embedder
 from trchunk.text import tokens
 from trchunk.text.tokens import load_tokenizer, set_tokenizer
@@ -173,6 +178,9 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
     measure = cfg["cost"]["measure_timings"]
     if not isinstance(measure, bool):
         raise ValueError("cost.measure_timings true ya da false olmalı")
+    if not isinstance(cfg["llm"]["enabled"], bool):
+        raise ValueError("llm.enabled true ya da false olmalı")
+    generator = AnswerGenerator.from_config(cfg) if cfg["llm"]["enabled"] else None  # ayar hatası baştan çıksın
 
     started = datetime.now()
     docs, questions = load_split(data_dir, split)
@@ -213,10 +221,11 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
 
     chunk_tokens = {c.chunk_id: tokens.count_tokens(c.text) for c in chunks}
     at_k = (f"evidence_recall_at_{top_k}", f"evidence_coverage_at_{top_k}", f"context_precision_at_{top_k}")
-    metric_rows, unbudgeted_rows, rows = [], [], []
+    metric_rows, unbudgeted_rows, rows, contexts = [], [], [], []
     for q, hits in zip(questions, ranked):
         doc = docs[q["doc_id"]]
         context = select_context(hits, top_k, budget, chunk_tokens)
+        contexts.append([h.chunk for h in context])
         full = retrieval_metrics(q, [h.chunk for h in hits], document=doc, corpus_chunks=chunks, k=top_k)
         cut = retrieval_metrics(q, [h.chunk for h in context], document=doc, corpus_chunks=chunks, k=top_k)
         m = {**full, **{key: cut[key] for key in at_k}}  # @k bütçeli bağlamdan, MRR/nDCG tam sıralamadan
@@ -234,6 +243,23 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
             "retrieved_chunk_ids": "|".join(h.chunk.chunk_id for h in hits),
             "retrieved_scores": "|".join(f"{h.score:.6f}" for h in hits),
         })
+
+    answers = []
+    if generator is not None:
+        embedder.unload()
+        generator.load()
+        for q, row, context in zip(questions, rows, contexts):
+            a = generator.answer(q["question"], context)
+            row.update({
+                "answer": a.text, "cited_chunk_ids": "|".join(a.cited_chunk_ids), "input_tokens": a.input_tokens,
+                "output_tokens": a.output_tokens, "generation_seconds": a.seconds, "answer_truncated": a.truncated,
+            })
+            answers.append({
+                "qid": q["qid"], "doc_id": q["doc_id"], "question_type": q["question_type"], "question": q["question"],
+                "reference_answer": q.get("answer"), "answer": a.text, "raw_answer": a.raw_text,
+                "cited_chunk_ids": list(a.cited_chunk_ids),
+                "context": [{"chunk_id": c.chunk_id, "text": c.text} for c in context],
+            })
 
     summary = summarize_retrieval(metric_rows)
     unbudgeted = summarize_retrieval(unbudgeted_rows)["means"]
@@ -258,6 +284,10 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
         "mean_context_tokens": _mean(rows, "context_tokens"),
         "mean_unbudgeted_context_tokens": _mean(rows, "unbudgeted_context_tokens"),
         "budget_cut_rate": _mean(rows, "budget_cut"),
+        "llm": cfg["llm"]["model"] if generator is not None else None,
+        "mean_input_tokens": _mean(rows, "input_tokens"), "mean_output_tokens": _mean(rows, "output_tokens"),
+        "mean_generation_seconds": _mean(rows, "generation_seconds"),
+        "answer_truncated_rate": _mean(rows, "answer_truncated"),
     }
 
     out = output_root / f"{started:%Y-%m-%d_%H%M%S}_{name}"
@@ -279,6 +309,9 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
                     "source_incomplete_questions": summary["source_incomplete_questions"]}, ensure_ascii=False, indent=2),
         encoding="utf-8",
     )
+    if answers:
+        with open(out / "answers.jsonl", "w", encoding="utf-8", newline="\n") as f:
+            f.writelines(json.dumps(a, ensure_ascii=False) + "\n" for a in answers)
     return out
 
 
