@@ -321,9 +321,10 @@ def _mean(rows: list[dict], key: str) -> float | None:
 
 
 def write_csv(path: Path, rows: list[dict]) -> None:
+    """Sütunlar bütün satırların birleşimi (ilk görülme sırasıyla); satırda olmayan değer boş kalır."""
     # utf-8-sig: Excel Türkçe karakterleri doğru açsın
     with open(path, "w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0]) if rows else [])
+        writer = csv.DictWriter(f, fieldnames=list(dict.fromkeys(key for row in rows for key in row)))
         writer.writeheader()
         writer.writerows(rows)
 

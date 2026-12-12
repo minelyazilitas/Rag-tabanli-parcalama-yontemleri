@@ -81,8 +81,19 @@ def parse_override(item: str) -> tuple[list[str], Any]:
 
 
 def apply_overrides(cfg: dict[str, Any], overrides: Iterable[str]) -> dict[str, Any]:
-    """Ezmeleri kopya üzerinde uygular. Olmayan anahtar hata verir; yazım hatası sessizce kaybolmasın."""
+    """Ezmeleri kopya üzerinde uygular. Olmayan anahtar hata verir; yazım hatası sessizce kaybolmasın.
+
+    İstisna inherit ile aynı: ayar dosyasında boş sözlük olarak açık bırakılan bölüme (method.params) yeni
+    anahtar eklenebilir (method.params.threshold=10) ya da bölüm bütün verilebilir (method.params={threshold: 10}).
+    """
     cfg = copy.deepcopy(cfg)
+    open_sections: list[dict] = []  # çağrının başında boş olanlar; ilk ezmeden sonra da açık kalır
+
+    def is_open(section: Any) -> bool:
+        if section == {} and not any(section is s for s in open_sections):
+            open_sections.append(section)
+        return any(section is s for s in open_sections)
+
     for item in overrides:
         keys, value = parse_override(item)
         node = cfg
@@ -91,10 +102,14 @@ def apply_overrides(cfg: dict[str, Any], overrides: Iterable[str]) -> dict[str, 
                 raise KeyError(f"Bilinmeyen ayar bölümü: {'.'.join(keys[:depth + 1])} ({item!r})")
             node = node[k]
         last = keys[-1]
-        if last not in node:
+        if last not in node and not is_open(node):
             raise KeyError(f"Bilinmeyen ayar: {'.'.join(keys)}. Mevcut: {', '.join(sorted(node))}")
-        if isinstance(node[last], dict):
-            raise KeyError(f"{'.'.join(keys)} bir bölüm; içindeki tek bir anahtarı ezin")
+        if isinstance(node.get(last), dict):
+            if not (is_open(node[last]) and isinstance(value, dict)):
+                raise KeyError(f"{'.'.join(keys)} bir bölüm; içindeki tek bir anahtarı ezin")
+            node[last].clear()
+            node[last].update(value)
+            continue
         node[last] = value
     return cfg
 

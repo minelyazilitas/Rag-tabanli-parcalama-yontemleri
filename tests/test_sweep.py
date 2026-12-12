@@ -165,3 +165,55 @@ def test_repodaki_secilen_ayarlar_kullanilabilir_ve_tabloyla_tutarli():
         assert json.loads(row["settings"]) == selected["methods"][method]["settings"]
         cfg = load_config(overrides=selected_overrides(method))
         assert (cfg["method"]["name"], str(cfg["chunking"]["chunk_size"])) == (method, row["chunk_size"])
+
+
+# --- #142 ---------------------------------------------------------------------------------
+
+def documented_examples():
+    """configs/sweep.yaml'ın açıklamasında gösterilen blokları, yazıldığı haliyle okur."""
+    lines = (PROJECT_ROOT / "configs" / "sweep.yaml").read_text(encoding="utf-8").splitlines()
+    return [yaml.safe_load(line.lstrip("# "))[0] for line in lines if line.startswith("#   - {")]
+
+
+def test_sweep_yaml_da_belgelenen_ornekler_bastan_sona_calisir(sweep, tmp_path, data_dir, fakes, monkeypatch):
+    from trchunk import config
+
+    whole, single = documented_examples()
+    assert whole["method.params"] == {"threshold": 10} and single["method.params.threshold"] == [10, 20, 30]
+    rows = sweep([whole, {**single, "method.params.threshold": [20, 30]}])
+    thresholds = []
+    for r in rows:
+        saved = yaml.safe_load((tmp_path / "results" / "sweeps" / "deneme" / "runs" / r["folder"] / "config.yaml").read_text("utf-8"))
+        thresholds.append(saved["method"]["params"]["threshold"])
+    assert thresholds == [10, 20, 30]
+    # selected.yaml'dan geri yükleme
+    chosen = json.loads(sweeper.select(rows, 1)["C4"]["settings"])
+    cfg = load_config(overrides=selected_overrides("C4", tmp_path / "selected.yaml"))
+    assert cfg["method"]["params"]["threshold"] == chosen.get("method.params.threshold", 10)
+    monkeypatch.setattr(config, "SELECTED_CONFIG", tmp_path / "selected.yaml")
+    assert "_C4_256-" in runner.main(["--selected", "C4", "--data-dir", str(data_dir), "--output-dir", str(tmp_path / "r")]).name
+
+
+MIXED = [{"method.name": m, "chunking.chunk_size": 8, "chunking.overlap": 0.0, "cost.measure_timings": t}
+         for m, t in (("C1", False), ("C2", True))]
+
+
+def test_normal_ve_olcumlu_kosular_ayni_tabloda(sweep, tmp_path, fakes, counted):
+    for _ in range(2):  # ikincisi yalnız manifest'ten devam eder
+        sweep(MIXED)
+        normal, measured = read_csv(tmp_path / "results" / "sweeps" / "deneme" / "results.csv")
+        assert (normal["timings_measured"], measured["timings_measured"]) == ("False", "True")
+        assert normal["indexing_seconds"] == normal["mean_query_ms"] == normal["embed_seconds"] == ""
+        assert float(measured["indexing_seconds"]) > 0 and float(measured["mean_query_ms"]) > 0
+        assert set(yaml.safe_load((tmp_path / "selected.yaml").read_text(encoding="utf-8"))["methods"]) == {"C1", "C2"}
+        (tmp_path / "selected.yaml").unlink()
+    assert len(counted) == 2
+
+
+def test_sonradan_istenen_olcum_tamam_sayilip_atlanmaz(sweep, fakes, counted):
+    plain = {"method.name": "C1", "chunking.chunk_size": 8, "chunking.overlap": 0.0}
+    sweep([plain])
+    assert sweep([{**plain, "cost.measure_timings": True}])[0]["indexing_seconds"] > 0
+    assert len(counted) == 2
+    sweep([{**plain, "cost.measure_timings": False}])  # varsayılanı açıkça yazmak yeni koşu değil
+    assert len(counted) == 2

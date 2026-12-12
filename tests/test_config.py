@@ -90,3 +90,19 @@ def test_c1_yaml_base_i_devralir():
     assert cfg["method"]["name"] == "C1"
     assert {k: v for k, v in cfg.items() if k != "method"} == {k: v for k, v in base.items() if k != "method"}
     assert cfg["retrieval"]["scope"] in ("corpus", "document")
+
+
+def test_bos_birakilan_bolume_parametre_eklenebilir():
+    """configs/base.yaml'da method.params boş: yönteme özel ayar hem bütün hem tek tek verilebilir (#142)."""
+    assert load_config(overrides=["method.params={threshold: 10}"])["method"]["params"] == {"threshold": 10}
+    both = load_config(overrides=["method.params.threshold=10", "method.params.window_size=2"])
+    assert both["method"]["params"] == {"threshold": 10, "window_size": 2}
+    mixed = load_config(overrides=["method.params={threshold: 10}", "method.params.threshold=20"])
+    assert mixed["method"]["params"] == {"threshold": 20}
+    assert load_config()["method"]["params"] == {}
+
+
+@pytest.mark.parametrize("bad", ["method.params=10", "chunking={chunk_size: 8}", "method.parms={threshold: 10}", "method.threshold=10"])
+def test_diger_bolumler_kapali_kalir(bad):
+    with pytest.raises(KeyError):
+        load_config(overrides=[bad])

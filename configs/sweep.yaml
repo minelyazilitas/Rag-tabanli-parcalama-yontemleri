@@ -7,6 +7,7 @@ split: validation
 # Her blok bir ızgaradır: liste verilen anahtarların bütün kombinasyonları denenir.
 # Bütün kombinasyonları denemek istemiyorsanız birden çok blok yazın, ör:
 #   - {method.name: C4, chunking.chunk_size: 256, method.params: {threshold: 10}}
+#   - {method.name: C4, chunking.chunk_size: 256, method.params.threshold: [10, 20, 30]}
 runs:
   - method.name: [C1, C2, C3, C4, C5]
     chunking.chunk_size: [256, 512, 1024]

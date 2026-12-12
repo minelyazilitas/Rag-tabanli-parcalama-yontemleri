@@ -37,13 +37,13 @@ from trchunk.config import PROJECT_ROOT, SELECTED_CONFIG, load_config
 from trchunk.run import SPLITS, load_split, run, write_csv
 
 SPEC_KEYS = {"name", "base", "split", "runs", "selection"}
-IGNORED_SECTIONS = ("paths", "llm", "cost")  # retrieval sonucunu etkilemeyen ayarlar
+IGNORED_SECTIONS = ("paths", "llm", "cost")  # retrieval sonucunu etkilemeyen ayarlar (açık llm/cost: config_key)
 AT_K = {"recall_at_k": "evidence_recall_at_{k}", "coverage_at_k": "evidence_coverage_at_{k}",
         "precision_at_k": "context_precision_at_{k}", "unbudgeted_recall_at_k": "unbudgeted_evidence_recall_at_{k}",
         "unbudgeted_coverage_at_k": "unbudgeted_evidence_coverage_at_{k}",
         "unbudgeted_precision_at_k": "unbudgeted_context_precision_at_{k}"}
 
-CACHED_TIMINGS = {"timings_measured", "chunk_seconds", "embed_seconds", "index_seconds", "indexing_seconds",
+CACHED_TIMINGS = {"chunk_seconds", "embed_seconds", "index_seconds", "indexing_seconds",
                   "search_seconds", "mean_query_ms", "embedded_computed", "embedded_from_cache"}
 
 
@@ -90,6 +90,11 @@ def data_hash(data_dir: Path, split: str) -> str:
 
 def config_key(cfg: dict[str, Any], split: str, data: str) -> str:
     relevant = {k: v for k, v in cfg.items() if k not in IGNORED_SECTIONS}
+    # Maliyet ölçümü ya da yanıt üretimi istendiyse bunlarsız tamamlanmış koşu yerine geçmez
+    if cfg["cost"]["measure_timings"]:
+        relevant["cost"] = cfg["cost"]
+    if cfg["llm"]["enabled"]:
+        relevant["llm"] = cfg["llm"]
     policy = hashlib.sha256(DEFAULT_POLICY.read_bytes()).hexdigest() if cfg["method"]["name"].upper() == "C6" else None
     raw = json.dumps([relevant, split, data, policy], sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
