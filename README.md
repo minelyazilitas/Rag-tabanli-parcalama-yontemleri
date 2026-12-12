@@ -48,6 +48,8 @@ sütunlar o satırın kendi `top_k` değeriyle hesaplanır. Seçilen ayarlar
 `configs/selected.yaml` dosyasına yazılır. Tarama yalnız train/validation
 bölümünde çalışır.
 
+C1–C5 taramasının 135 satırlık tablosu: [docs/sweep_c1_c5_val.csv](docs/sweep_c1_c5_val.csv).
+
 ### Maliyet ölçümü (#84)
 
 ```sh

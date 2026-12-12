@@ -151,3 +151,17 @@ def test_kosucu_selected_secenegi(tmp_path, data_dir, fakes, monkeypatch):
     for bad in (["--selected", "C9"], ["--selected", "C3", "--config", str(PROJECT_ROOT / "configs" / "c1.yaml")]):
         with pytest.raises(SystemExit):
             runner.main([*bad, *base])
+
+
+def test_repodaki_secilen_ayarlar_kullanilabilir_ve_tabloyla_tutarli():
+    """configs/selected.yaml, docs'taki tarama tablosuna kuralın uygulanmış hali olmalı."""
+    selected = yaml.safe_load((PROJECT_ROOT / "configs" / "selected.yaml").read_text(encoding="utf-8"))
+    rows = read_csv(PROJECT_ROOT / "docs" / "sweep_c1_c5_val.csv")
+    numeric = ("recall_at_k", "evaluated_questions", "mean_context_tokens", "mrr_at_10", "n_chunks")
+    chosen = sweeper.select([{**r, **{key: float(r[key]) for key in numeric}} for r in rows],
+                            selected["sweep"]["tolerance_questions"])
+    assert set(chosen) == set(selected["methods"]) == {"C1", "C2", "C3", "C4", "C5"}
+    for method, row in chosen.items():
+        assert json.loads(row["settings"]) == selected["methods"][method]["settings"]
+        cfg = load_config(overrides=selected_overrides(method))
+        assert (cfg["method"]["name"], str(cfg["chunking"]["chunk_size"])) == (method, row["chunk_size"])
