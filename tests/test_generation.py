@@ -42,9 +42,11 @@ def make(tiny, **kwargs):
 
 def test_prompt_parcalari_numaralar_ve_kurallari_icerir():
     system, user = build_messages("Staj kaç gün?", CHUNKS)
-    assert NO_ANSWER in system["content"] and "Yalnız parçalarda" in system["content"]
+    assert "Parçalarda yazmayan" in system["content"]
     assert "[1]\nStaj yirmi iş günüdür.\n\n[2]\nKayıt eylülde." in user["content"]
-    assert user["content"].endswith("Soru: Staj kaç gün?")
+    # Kurallar bağlamdan ve sorudan sonra gelir
+    question, rules = user["content"].index("Soru: Staj kaç gün?"), user["content"].index(NO_ANSWER)
+    assert user["content"].index("[2]\nKayıt") < question < rules and "Kaynak: [2]" in user["content"][rules:]
     assert "Parça bulunamadı" in build_messages("Soru?", [])[1]["content"]
 
 
@@ -59,6 +61,7 @@ def test_prompt_parcalari_numaralar_ve_kurallari_icerir():
     (NO_ANSWER, NO_ANSWER, ()),
     (f"{NO_ANSWER}  \nKaynak: []", NO_ANSWER, ()),  # gerçek Qwen çıktısı: boş kaynak listesi yanıtta kalmasın
     (f"{NO_ANSWER}\nKaynak:", NO_ANSWER, ()),
+    (f"{NO_ANSWER}\nKaynak: [1], [2]", NO_ANSWER, ()),  # kaçınırken sayılan parçalar dayanak değil
 ])
 def test_dayanak_parcalar_kaynak_satirindan_okunur(raw, text, cited):
     assert parse_answer(raw, CHUNKS) == (text, cited)

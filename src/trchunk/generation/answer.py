@@ -14,6 +14,9 @@ Kararlar:
   birlikte işlenen diğer sorulara bağımlı kılar. temperature > 0 ise seed her soruda yeniden kurulur.
 - Parçalar prompt'ta [1], [2]... diye numaralanır; dayanak yalnız son "Kaynak:" satırından okunur.
   Makale metinlerindeki [12] gibi atıflar yanıtın içinde geçebildiği için metin içi numaralar sayılmaz.
+- Prompt yalnız eğitim bölümünde denendi (31 cevapsız, kanıtı bağlamda olan 40 cevaplı soru): cevapsızda
+  kaçınma 10/31'den 25/31'e çıktı, cevaplıda gereksiz kaçınma 1/40'tan 4/40'a. Prompt değişirse bütün
+  yöntemler yeniden koşulmalı.
 - Modele kaynak metin (chunk.text) verilir; C5'in embedding'e eklenen başlığı verilmez, her yöntem eşit.
 """
 
@@ -30,13 +33,14 @@ from trchunk.retrieval.device import pick_device
 
 NO_ANSWER = "Belgede bu bilgi yok."  # kaçınma ölçümü (#36) bu kalıbı arar
 
-SYSTEM_PROMPT = f"""Verilen belge parçalarına dayanarak soruları Türkçe yanıtlıyorsun.
+SYSTEM_PROMPT = ("Numaralı belge parçalarına dayanarak soruları Türkçe yanıtlıyorsun. "
+                 "Parçalarda yazmayan hiçbir bilgiyi kullanmazsın.")
 
-Kurallar:
-1. Yalnız parçalarda yazan bilgiyi kullan. Kendi bilgini ekleme, tahmin yürütme.
-2. Kısa ve doğrudan yanıt ver; soruyu tekrar etme.
-3. Sorunun yanıtı parçalarda yoksa yalnız şunu yaz: {NO_ANSWER}
-4. Yanıt verdiysen en son satıra dayandığın parçaların numaralarını yaz. Örnek: Kaynak: [1], [3]"""
+# Kurallar sorudan sonra: sistem mesajında, 3000 token'lık bağlamın önünde verilince model çoğunlukla uymadı
+RULES = f"""Yanıtlamadan önce parçalarda bu sorunun yanıtının açıkça yazıp yazmadığına bak.
+- Yazmıyorsa, konuyla ilgili başka bilgiler olsa bile, yalnız şu cümleyi yaz ve dur: {NO_ANSWER}
+- Yazıyorsa en fazla üç cümleyle yalnız sorulanı yanıtla; yorum ve tahmin ekleme. \
+Sonra yeni satıra yalnız yanıtı aldığın parçaları yaz. Örnek: Kaynak: [2]"""
 
 # Numara listesi tek karakter sınıfı: "[1], [3]", "[1, 3]", "1 ve 3" hepsi; iç içe tekrar yok (geri izleme patlamaz)
 _SOURCE_LINE = re.compile(r"\**\bKaynak(?:lar)?\**\s*:([\[\]\d\s,;.*ve]*)$", re.IGNORECASE)
@@ -56,7 +60,7 @@ class Answer:
 def build_messages(question: str, chunks: Sequence[Chunk]) -> list[dict[str, str]]:
     context = "\n\n".join(f"[{i}]\n{c.text.strip()}" for i, c in enumerate(chunks, start=1)) or "(Parça bulunamadı.)"
     return [{"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": f"Belge parçaları:\n\n{context}\n\nSoru: {question}"}]
+            {"role": "user", "content": f"Belge parçaları:\n\n{context}\n\nSoru: {question}\n\n{RULES}"}]
 
 
 def parse_answer(raw: str, chunks: Sequence[Chunk]) -> tuple[str, tuple[str, ...]]:
@@ -64,8 +68,11 @@ def parse_answer(raw: str, chunks: Sequence[Chunk]) -> tuple[str, tuple[str, ...
     match = _SOURCE_LINE.search(raw)
     if match is None:
         return raw.strip(), ()
+    text = raw[:match.start()].strip()
+    if text == NO_ANSWER:  # model kaçınırken de parça sayabiliyor; dayanak değil
+        return text, ()
     numbers = dict.fromkeys(int(n) for n in re.findall(r"\d+", match.group(1)))  # "Kaynak: []" -> boş
-    return raw[:match.start()].strip(), tuple(chunks[n - 1].chunk_id for n in numbers if 1 <= n <= len(chunks))
+    return text, tuple(chunks[n - 1].chunk_id for n in numbers if 1 <= n <= len(chunks))
 
 
 class AnswerGenerator:
