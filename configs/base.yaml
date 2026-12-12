@@ -14,7 +14,17 @@ embedding:
   passage_prefix: ""
 
 llm:
+  # true: koşucu getirilen bağlamla her soruya yanıt üretir (#33). Tarama için gerekmez.
+  enabled: false
   model: Qwen/Qwen3-4B-Instruct-2507
+  # Sonuçların tekrarlanabilmesi için model sürümü sabit
+  revision: cdbee75f17c01a7cc42f958dc650907174af0554
+  # 4bit: 8 GB ekran kartına sığar; NVIDIA ve pip install -e ".[llm]" ister. null: nicemleme yok (Mac, büyük kart).
+  # Yanıtları değiştirebilir: karşılaştırılacak koşuların hepsi aynı ayarla yapılmalı.
+  quantization: 4bit
+  device: auto
+  # 0: her adımda en olası token (aynı soru, aynı yanıt); > 0 ise seed ile örnekleme
+  temperature: 0
   max_new_tokens: 256
 
 method:
@@ -38,6 +48,11 @@ retrieval:
   # corpus: bölümdeki bütün belgelerde ara (gerçek RAG gibi, belge bilinmiyor)
   # document: yalnız sorunun belgesinde ara (belge bilindiği varsayılır)
   scope: corpus
+
+cost:
+  # true: embedding önbelleği kullanılmaz, indeksleme süresi ve sorgu gecikmesi gerçekten ölçülür
+  # (#34). false: bu iki sütun özet tablosunda boş kalır; önbellekten gelen süre maliyet değildir.
+  measure_timings: false
 
 seed: 491
 

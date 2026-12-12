@@ -1,105 +1,14 @@
 """Deney koşucusu (#70): sahte tokenizer ve embedding modeliyle uçtan uca."""
 
-import csv
 import json
 import re
 
-import numpy as np
 import pytest
 import yaml
+from conftest import DOCS, VOCAB, KeywordModel, cfg_for, read_csv
 
 from trchunk import run as runner
-from trchunk.config import load_config
 from trchunk.retrieval import Embedder
-from trchunk.text import tokens
-
-VOCAB = ["kayıt", "staj", "mezuniyet", "ücret", "sınav", "yurt", "burs", "ders"]
-
-DOCS = {
-    "V1": "Kayıt işlemleri eylülde yapılır. Kayıt için kimlik gerekir.\n\nStaj yirmi iş günüdür. Staj defteri teslim edilir.",
-    "V2": "Mezuniyet için 240 AKTS gerekir. Mezuniyet ortalaması 2.00 olmalıdır.\n\nÜcret iadesi yapılmaz.",
-    "T1": "Sınav itirazı beş gün içinde yapılır. Sınav sonuçları ilan edilir.",
-    "R1": "Yurt başvurusu haziranda yapılır. Burs başvurusu ekimde yapılır. Ders kaydı danışman onayı ister.",
-}
-SPLITS = {"seed": 0, "train": ["R1"], "validation": ["V1", "V2"], "test": ["T1"]}
-
-
-def evidence(doc_id, phrase):
-    start = DOCS[doc_id].index(phrase)
-    return [{"start": start, "end": start + len(phrase)}]
-
-
-QUESTIONS = [
-    {"qid": "v1", "doc_id": "V1", "question": "Kayıt ne zaman?", "question_type": "tek_parca",
-     "evidence": evidence("V1", "Kayıt işlemleri eylülde yapılır.")},
-    {"qid": "v2", "doc_id": "V1", "question": "Staj kaç gün?", "question_type": "tek_parca",
-     "evidence": evidence("V1", "Staj yirmi iş günüdür.")},
-    {"qid": "v3", "doc_id": "V2", "question": "Mezuniyet şartı?", "question_type": "cok_cumle",
-     "evidence": evidence("V2", "Mezuniyet için 240 AKTS gerekir.") + evidence("V2", "Mezuniyet ortalaması 2.00 olmalıdır.")},
-    {"qid": "v4", "doc_id": "V2", "question": "Yurt var mı?", "question_type": "cevapsiz", "evidence": []},
-    {"qid": "t1", "doc_id": "T1", "question": "Sınav itirazı?", "question_type": "tek_parca",
-     "evidence": evidence("T1", "Sınav itirazı beş gün içinde yapılır.")},
-    {"qid": "r1", "doc_id": "R1", "question": "Burs ne zaman?", "question_type": "tek_parca",
-     "evidence": evidence("R1", "Burs başvurusu ekimde yapılır.")},
-]
-
-
-class WordTokenizer:
-    is_fast = True
-
-    def __call__(self, text, **kwargs):
-        return {"offset_mapping": [(m.start(), m.end()) for m in re.finditer(r"\S+", text)]}
-
-
-class KeywordModel:
-    def encode(self, texts, **kwargs):
-        out = [np.array([t.lower().count(w) for w in VOCAB], dtype=np.float64) + 0.01 for t in texts]
-        return np.array([v / np.linalg.norm(v) for v in out], dtype=np.float32)
-
-
-@pytest.fixture
-def data_dir(tmp_path):
-    root = tmp_path / "data"
-    root.mkdir()
-    rows = []
-    for doc_id, text in DOCS.items():
-        (root / f"{doc_id}.txt").write_text(text, encoding="utf-8")
-        rows.append({"doc_id": doc_id, "category": "duz", "source": "fixture", "text_path": f"{doc_id}.txt"})
-    (root / "documents.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
-    (root / "questions.jsonl").write_text("".join(json.dumps(q, ensure_ascii=False) + "\n" for q in QUESTIONS),
-                                          encoding="utf-8")
-    (root / "splits.json").write_text(json.dumps(SPLITS), encoding="utf-8")
-    return root
-
-
-@pytest.fixture
-def fakes(monkeypatch):
-    """Model yükleme yok: kelime tokenizer'ı ve anahtar kelime embedding'i. Yüklenen modeli kaydeder."""
-    loaded = {"tokenizer": [], "embedder": []}
-    monkeypatch.setattr(tokens, "_tokenizer", None)
-    monkeypatch.setattr(runner, "load_tokenizer", lambda model, rev: loaded["tokenizer"].append((model, rev)) or WordTokenizer())
-
-    def from_config(cfg, **kw):
-        emb = cfg["embedding"]
-        loaded["embedder"].append((emb["model"], emb.get("revision")))
-        return Embedder(emb["model"], emb.get("revision"), device="cpu", model=KeywordModel())
-
-    monkeypatch.setattr(runner.Embedder, "from_config", from_config)
-    # C4/C6'nın kendi varsayılan embedder'ı da model yüklemesin
-    import trchunk.chunking.features as features
-    monkeypatch.setattr(features, "_default_embedder", lambda: Embedder("fake", None, device="cpu", model=KeywordModel()))
-    return loaded
-
-
-def read_csv(path):
-    with open(path, encoding="utf-8-sig", newline="") as f:
-        return list(csv.DictReader(f))
-
-
-def cfg_for(method="C1", **overrides):
-    items = [f"method.name={method}", "chunking.chunk_size=8", "chunking.overlap=0.0"]
-    items += [f"{k}={v}" for k, v in overrides.items()]
-    return load_config(overrides=items)
 
 
 def test_c1_dogrulamada_bastan_sona_sonuc_klasoru(data_dir, tmp_path, fakes, capsys):
@@ -280,3 +189,60 @@ def test_c4_window_size_features_tan_etkilenmez(fakes):
     cfg = cfg_for("C4", **{"features.window_size": 3})
     chunker = runner.build_chunker(cfg, Embedder("fake", None, device="cpu", model=KeywordModel()))
     assert chunker.window_size == 1  # C4'ün kendi varsayılanı; C6'nın özellik penceresi sızmadı
+
+
+# --- Maliyet (#34) ------------------------------------------------------------------------
+
+@pytest.mark.parametrize("method", ["C1", "C5"])
+def test_maliyet_sutunlari_olcum_modunda_dolu(method, data_dir, tmp_path, fakes):
+    out = runner.run(cfg_for(method, **{"cost.measure_timings": "true"}), "val", data_dir=data_dir, output_root=tmp_path)
+    s = read_csv(out / "summary.csv")[0]
+    assert s["timings_measured"] == "True"
+    assert float(s["indexing_seconds"]) == pytest.approx(
+        float(s["chunk_seconds"]) + float(s["embed_seconds"]) + float(s["index_seconds"]))
+    for key in ("indexing_seconds", "mean_query_ms", "mean_context_tokens", "n_chunks", "index_bytes"):
+        assert float(s[key]) > 0
+    assert int(s["index_bytes"]) >= int(s["n_chunks"]) * len(VOCAB) * 4  # float32 vektörler
+
+
+def test_olcum_modunda_onbellek_okunmaz_diger_modda_sureler_bos(data_dir, tmp_path, fakes, monkeypatch):
+    from trchunk.retrieval.embedding import EmbeddingCache
+
+    class CountingModel(KeywordModel):
+        def __init__(self):
+            self.batches = []
+
+        def encode(self, texts, **kwargs):
+            self.batches.append(list(texts))
+            return super().encode(texts, **kwargs)
+
+    models = []
+
+    def from_config(cfg, **kw):
+        models.append(CountingModel())
+        return Embedder("m", None, device="cpu", model=models[-1], cache=EmbeddingCache(tmp_path / "emb.sqlite"))
+
+    monkeypatch.setattr(runner.Embedder, "from_config", from_config)
+
+    def summary(**overrides):
+        out = runner.run(cfg_for(**overrides), "val", data_dir=data_dir, output_root=tmp_path / "r")
+        return json.loads((out / "summary.json").read_text(encoding="utf-8"))
+
+    summary()
+    cached = summary()
+    assert models[1].batches == [] and cached["embedded_computed"] == 0  # her şey önbellekten
+    assert cached["timings_measured"] is False and cached["indexing_seconds"] is None and cached["mean_query_ms"] is None
+    measured = summary(**{"cost.measure_timings": "true"})
+    assert measured["embedded_from_cache"] == 0 and measured["embedded_computed"] == cached["embedded_from_cache"]
+    assert models[2].batches[0] == ["ısınma"]  # yükleme/ilk çağrı ölçümden önce
+    assert [b for b in models[2].batches if b == ["Kayıt ne zaman?"]]  # gecikme tek tek sorgudan
+    # Ölçüm modu sonucu değiştirmez
+    assert measured["evidence_recall_at_5"] == cached["evidence_recall_at_5"]
+    with pytest.raises(ValueError, match="measure_timings"):
+        summary(**{"cost.measure_timings": 3})
+
+
+def test_butcesiz_token_sutunu(data_dir, tmp_path, fakes):
+    out = runner.run(cfg_for(**{"retrieval.context_budget": 10, "retrieval.top_k": 3}), "val", data_dir=data_dir, output_root=tmp_path)
+    for r in read_csv(out / "per_question.csv"):
+        assert int(r["context_tokens"]) <= 10 < int(r["unbudgeted_context_tokens"])
