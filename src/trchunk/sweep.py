@@ -95,7 +95,10 @@ def config_key(cfg: dict[str, Any], split: str, data: str) -> str:
         relevant["cost"] = cfg["cost"]
     if cfg["llm"]["enabled"]:
         relevant["llm"] = cfg["llm"]
-    policy = hashlib.sha256(DEFAULT_POLICY.read_bytes()).hexdigest() if cfg["method"]["name"].upper() == "C6" else None
+    # Açık politika zaten relevant içindedir; kullanılmayan varsayılan dosyanın
+    # değişmesi (ör. kalibrasyon sonunda seçimi uygulamak) bu koşuyu geçersiz kılmaz.
+    uses_default = cfg["method"]["name"].upper() == "C6" and "policy" not in cfg["method"].get("params", {})
+    policy = hashlib.sha256(DEFAULT_POLICY.read_bytes()).hexdigest() if uses_default else None
     raw = json.dumps([relevant, split, data, policy], sort_keys=True, ensure_ascii=False)
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()[:16]
 

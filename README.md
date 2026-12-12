@@ -50,6 +50,16 @@ bölümünde çalışır.
 
 C1–C5 taramasının 135 satırlık tablosu: [docs/sweep_c1_c5_val.csv](docs/sweep_c1_c5_val.csv).
 
+C6 eşik araması ve seçimin uygulanması:
+
+```sh
+python -m trchunk.tune_c6 --list
+python -m trchunk.tune_c6 --set paths.cache_dir=cache/c6_review --apply
+python -m trchunk.run --config configs/c6_eval.yaml --split val
+```
+
+Kalite/maliyet kuralı, doğrulama kapsamı ve kayıtlar [31. görev protokolünde](docs/c6_tuning.md).
+
 ### Maliyet ölçümü (#84)
 
 ```sh

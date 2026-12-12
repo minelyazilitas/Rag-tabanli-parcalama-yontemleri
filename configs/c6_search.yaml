@@ -1,0 +1,34 @@
+# 31: Sonuçlar görülmeden belirlenen küçük ızgara. Test bölümü kullanılmaz.
+name: c6_thresholds_v1
+base: base.yaml
+initial_policy: c6_initial.yaml
+selected_configs: selected.yaml
+split: validation
+top_k: 10
+context_budget: 2048
+# Başlangıç C6 Recall'ından düşük adaylar elenir. En iyiye bir sorudan AZ
+# uzak kalanlardan en az bağlam token'ı kullanan seçilir.
+tolerance_questions: 1
+grid:
+  structural_density: [0.4, 0.7]
+  table_ratio: [0.08, 0.16]
+  topic_transition_density: [0.2, 0.6]
+  profiles:
+    - name: initial
+      default_size: 512
+      frequent_size: 256
+      stable_size: 1024
+      threshold_mode: fixed
+      threshold: 0.5
+    - name: small
+      default_size: 256
+      frequent_size: 128
+      stable_size: 512
+      threshold_mode: fixed
+      threshold: 0.5
+    - name: percentile
+      default_size: 512
+      frequent_size: 256
+      stable_size: 1024
+      threshold_mode: percentile
+      threshold: 20

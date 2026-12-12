@@ -1,0 +1,44 @@
+# Başlangıç kurallarıdır; kalite/maliyet eşikleri 31. görevde doğrulamada ayarlanır.
+# İlk eşleşme kazanır. Kategori, belge adı veya sorgu bilgisi kullanılmaz.
+c6:
+  fallback_method: C2
+  fixed_method: C2
+  default_chunk_size: 512
+  overlap: 0.1
+  components:
+    structural_boundaries: true  # A1
+    semantic_transitions: true   # A2
+    adaptive_size: true          # A3
+    overlap: true                # A4
+    strategy_selection: true     # A5
+  strategy_rules:
+    - name: structural_document
+      when:
+        structural_density: {gte: 0.4}
+      method: C5
+    - name: table_document
+      when:
+        table_ratio: {gte: 0.08}
+      method: C5
+    - name: topic_transitions
+      when:
+        sentence_boundary_count: {gte: 2}
+        topic_transition_density: {gte: 0.2}
+      method: C4
+  size_rules:
+    - name: frequent_transitions
+      when:
+        sentence_boundary_count: {gte: 2}
+        topic_transition_density: {gte: 0.35}
+      chunk_size: 256
+    - name: long_stable_document
+      when:
+        token_count: {gte: 8192}
+        topic_transition_density: {lt: 0.2}
+      chunk_size: 1024
+  semantic:
+    threshold_mode: fixed
+    threshold: 0.5
+    min_chunk_ratio: 0.25
+  structure:
+    include_heading_in_embedding: false
