@@ -1,0 +1,20 @@
+# C1-C5 ayar taraması (#77):  python -m trchunk.sweep --config configs/sweep.yaml
+# Ayarlar yalnız doğrulama kümesinde seçilir; test bölümü burada kullanılamaz.
+name: c1_c5
+base: base.yaml  # bu dosyanın klasörüne göre
+split: validation
+
+# Her blok bir ızgaradır: liste verilen anahtarların bütün kombinasyonları denenir.
+# Bütün kombinasyonları denemek istemiyorsanız birden çok blok yazın, ör:
+#   - {method.name: C4, chunking.chunk_size: 256, method.params: {threshold: 10}}
+runs:
+  - method.name: [C1, C2, C3, C4, C5]
+    chunking.chunk_size: [256, 512, 1024]
+    chunking.overlap: [0.0, 0.1, 0.2]
+    retrieval.top_k: [3, 5, 10]
+
+selection:
+  # Ana ölçüt: LLM'e gerçekten giden (bütçeli) bağlamın Evidence Recall'ı.
+  # En iyiyle farkı bu kadar sorudan az olan ayarlar eşdeğer sayılır; aralarından LLM'e en az
+  # token gönderen seçilir (eşitlikte MRR@10, sonra parça sayısı). 0: yalnız en yüksek Recall.
+  tolerance_questions: 1

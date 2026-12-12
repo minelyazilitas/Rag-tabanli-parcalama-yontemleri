@@ -34,6 +34,20 @@ CPU kullanmak için `--set embedding.device=cpu` ekleyebilirsiniz.
 İlk çalıştırmada model dosyaları indirilir; embedding'ler sonraki koşular için
 önbelleğe alınır.
 
+### Ayar taraması (#77)
+
+```sh
+python -m trchunk.sweep --list   # denenecek ayarlar ve hangilerinin tamamlandığı
+python -m trchunk.sweep          # koşar; yarıda kesilirse aynı komut kaldığı yerden devam eder
+python -m trchunk.run --selected C3 --split val   # seçilen ayarla tek koşu
+```
+
+Denenecek kombinasyonlar ve seçim kuralı `configs/sweep.yaml` içindedir. Bütün
+sonuçlar `results/sweeps/<ad>/results.csv` tablosunda toplanır; `recall_at_k` gibi
+sütunlar o satırın kendi `top_k` değeriyle hesaplanır. Seçilen ayarlar
+`configs/selected.yaml` dosyasına yazılır. Tarama yalnız train/validation
+bölümünde çalışır.
+
 Mac'te Torch ve FAISS wheel'leri farklı OpenMP kopyaları taşıyabildiğinden,
 FAISS otomatik olarak ayrı bir süreçte ve tek iş parçacığıyla çalışır.
 Ek ortam değişkeni gerekmez. Aynı FAISS indeksi, skorlar ve dosya biçimi

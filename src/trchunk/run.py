@@ -2,6 +2,7 @@
 
     python -m trchunk.run --config configs/c1.yaml --split val
     python -m trchunk.run --config configs/c1.yaml --split val --set chunking.chunk_size=256
+    python -m trchunk.run --selected C1 --split val                         # taramada seçilen ayarlar (#77)
     python -m trchunk.run --config configs/c1.yaml --split test --final     # yalnız nihai değerlendirme (#47)
 
 Akış: bölümün belgelerini parçala -> FAISS'e indeksle -> soruları sor -> metrikleri hesapla.
@@ -39,13 +40,14 @@ import subprocess
 import sys
 import time
 from datetime import datetime
+from functools import cache
 from pathlib import Path
 from typing import Any
 
 import yaml
 
 from trchunk.chunking import BaseChunker, chunker_class
-from trchunk.config import PROJECT_ROOT, add_config_args, config_from_args
+from trchunk.config import DEFAULT_CONFIG, PROJECT_ROOT, add_config_args, config_from_args, load_config, selected_overrides
 from trchunk.data.dataset import load_documents, load_questions
 from trchunk.evaluation.retrieval import retrieval_metrics, summarize_retrieval
 from trchunk.retrieval import ChunkIndex, Embedder
@@ -135,7 +137,9 @@ def run_name(method: str, effective: dict, retrieval: dict, split: str) -> str:
     return re.sub(r"[^\w.-]+", "-", name)
 
 
+@cache
 def _git_commit() -> dict:
+    """Süreç başına bir kez: uzun taramada arada atılan commit, yüklü kodun commit'i değildir."""
     def git(*args):
         return subprocess.run(["git", *args], cwd=PROJECT_ROOT, capture_output=True, text=True, check=True).stdout.strip()
 
@@ -245,8 +249,8 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
     }
     with open(out / "config.yaml", "w", encoding="utf-8") as f:
         yaml.safe_dump({**cfg, "run_info": info}, f, allow_unicode=True, sort_keys=False)
-    _write_csv(out / "per_question.csv", rows)
-    _write_csv(out / "summary.csv", [flat])
+    write_csv(out / "per_question.csv", rows)
+    write_csv(out / "summary.csv", [flat])
     (out / "summary.json").write_text(
         json.dumps({**flat, "exclusions": summary["exclusions"], "metric_counts": summary["metric_counts"],
                     "source_incomplete_questions": summary["source_incomplete_questions"]}, ensure_ascii=False, indent=2),
@@ -255,7 +259,7 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
     return out
 
 
-def _write_csv(path: Path, rows: list[dict]) -> None:
+def write_csv(path: Path, rows: list[dict]) -> None:
     # utf-8-sig: Excel Türkçe karakterleri doğru açsın
     with open(path, "w", encoding="utf-8-sig", newline="") as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0]) if rows else [])
@@ -268,6 +272,7 @@ def main(argv: list[str] | None = None) -> Path:
     parser = add_config_args(argparse.ArgumentParser(prog="python -m trchunk.run", description=__doc__,
                                                      formatter_class=argparse.RawDescriptionHelpFormatter))
     parser.add_argument("--split", choices=sorted(SPLITS), default="val")
+    parser.add_argument("--selected", metavar="YONTEM", help="configs/selected.yaml'daki taranmış ayarlarla koş, ör: --selected C3")
     parser.add_argument("--final", action="store_true", help="test bölümünde nihai değerlendirme (#47)")
     parser.add_argument("--data-dir", type=Path, default=PROJECT_ROOT / "data",
                         help="documents.jsonl, questions.jsonl ve splits.json klasörü")
@@ -277,7 +282,15 @@ def main(argv: list[str] | None = None) -> Path:
         parser.error("test bölümü nihai değerlendirmeye (#47) ayrılmış; yalnız --split test --final ile çalışır")
     if args.final and SPLITS[args.split] != "test":
         parser.error("--final yalnız test bölümüyle kullanılır")
-    cfg = config_from_args(args)
+    if args.selected:
+        if args.config != DEFAULT_CONFIG:
+            parser.error("--selected ile --config birlikte verilemez; seçilen ayarlar base.yaml üzerine uygulanır")
+        try:
+            cfg = load_config(overrides=[*selected_overrides(args.selected), *args.overrides])
+        except (OSError, KeyError) as error:
+            parser.error(str(error))
+    else:
+        cfg = config_from_args(args)
     output_root = args.output_dir
     if output_root is None:
         output_root = Path(cfg["paths"]["results_dir"])

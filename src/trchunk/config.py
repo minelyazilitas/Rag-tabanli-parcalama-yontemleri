@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import argparse
 import copy
+import json
 from collections.abc import Iterable
 from pathlib import Path
 from typing import Any
@@ -32,6 +33,7 @@ import yaml
 # src/trchunk/config.py -> repo kökü
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_CONFIG = PROJECT_ROOT / "configs" / "base.yaml"
+SELECTED_CONFIG = PROJECT_ROOT / "configs" / "selected.yaml"  # python -m trchunk.sweep yazar
 
 
 def load_config(path: str | Path | None = None, overrides: Iterable[str] = ()) -> dict[str, Any]:
@@ -95,6 +97,14 @@ def apply_overrides(cfg: dict[str, Any], overrides: Iterable[str]) -> dict[str, 
             raise KeyError(f"{'.'.join(keys)} bir bölüm; içindeki tek bir anahtarı ezin")
         node[last] = value
     return cfg
+
+
+def selected_overrides(method: str, path: str | Path | None = None) -> list[str]:
+    """Taramada (#77) yöntem için seçilen ayarlar, load_config(overrides=...) biçiminde."""
+    methods = yaml.safe_load(Path(path or SELECTED_CONFIG).read_text(encoding="utf-8"))["methods"]
+    if method not in methods:
+        raise KeyError(f"{method} için seçilmiş ayar yok. Mevcut: {', '.join(methods)}")
+    return [f"{key}={json.dumps(value, ensure_ascii=False)}" for key, value in methods[method]["settings"].items()]
 
 
 def add_config_args(parser: argparse.ArgumentParser) -> argparse.ArgumentParser:
