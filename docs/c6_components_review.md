@@ -1,5 +1,9 @@
 # 30 — C6 bileşenlerini tek tek kapatma
 
+Aşağıdaki sayılar başlangıç politikasının tarihsel kabul kaydıdır. 31. görevde
+politika kalibre edilmiştir; [güncel seçim kaydı](c6_tuning.md). 38. görevin
+kalite ablasyonları yeni politikayla yapılacaktır.
+
 Bu görev 29 ile aynı PR'dadır. 30'un tek ön koşulu 29 olduğundan iki
 görevin kodu birlikte incelenebilir. Dış ön koşulu olan 31/38 ve sonraki
 deney görevleri bu PR'a dahil değildir; burada kalite düşüşü ölçülmez.

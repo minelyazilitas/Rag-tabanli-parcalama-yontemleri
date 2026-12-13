@@ -33,10 +33,13 @@ def words(text):
 
 
 def policy():
-    return load_config(DEFAULT_POLICY)["c6"]
+    # Mekanizma örnekleri 29/30'un sabit başlangıç politikasını kullanır.
+    # Kalibre edilmiş varsayılanın sözleşmesi ayrıca test edilir.
+    return load_config(DEFAULT_POLICY.with_name("c6_initial.yaml"))["c6"]
 
 
 def c6(**kwargs):
+    kwargs.setdefault("policy", policy())
     return get_chunker("C6", embedder=TopicEmbedder(), count_tokens=words, **kwargs)
 
 
@@ -139,11 +142,14 @@ def test_chunks_preserve_delegate_semantics_source_budget_and_identity(doc, over
         assert "".join(c.text for c in chunks) == doc.text
     options = {"count_tokens": words, "chunk_size": 10, "overlap": overlap}
     if decision.method == "C4":
-        options.update(embedder=emb, threshold_mode="fixed", threshold=0.5, min_chunk_size=2, window_size=1)
+        semantic = chunker.policy["semantic"]
+        options.update(embedder=emb, threshold_mode=semantic["threshold_mode"], threshold=semantic["threshold"],
+                       min_chunk_size=max(1, int(decision.chunk_size * semantic["min_chunk_ratio"])),
+                       window_size=decision.features["similarity_window_size"])
     elif decision.method == "C5":
         from trchunk.text.sentences import split_sentences
 
-        options["sentence_splitter"] = split_sentences
+        options.update(chunker.policy["structure"], sentence_splitter=split_sentences)
     reference = get_chunker(decision.method, **options).chunk(doc)
     assert [(c.start_char, c.end_char, c.text) for c in chunks] == [(c.start_char, c.end_char, c.text) for c in reference]
     for c, original in zip(chunks, reference):
@@ -250,6 +256,7 @@ def test_cli_exports_table_logs_model_binding_and_closes_cache(tmp_path, monkeyp
     monkeypatch.setattr(script, "load_tokenizer", lambda model, rev: loaded.append((model, rev)) or Tokenizer())
     monkeypatch.setattr(script.Embedder, "from_config", lambda cfg: model_configs.append(cfg) or emb)
     args = ["inspect_adaptive_chunks.py", "--input", str(manifest), "--output-dir", str(out), "--chunk-size-cap", "10",
+            "--policy-config", str(DEFAULT_POLICY.with_name("c6_initial.yaml")),
             "--set", "embedding.model=other-model", "--set", "embedding.revision=other-revision"]
     if disable:
         args += ["--disable-component", disable]

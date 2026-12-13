@@ -1,0 +1,12 @@
+{
+  "system": "Darwin",
+  "architecture": "arm64",
+  "python": "3.12.14",
+  "packages": {
+    "numpy": "2.5.5",
+    "torch": "2.15.0",
+    "sentence-transformers": "6.3.0",
+    "transformers": "5.27.0",
+    "faiss-cpu": "1.16.1"
+  }
+}

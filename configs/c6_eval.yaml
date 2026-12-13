@@ -1,0 +1,7 @@
+# 31'deki C1-C5 karşılaştırmasıyla aynı retrieval koşulları.
+inherit: base.yaml
+method:
+  name: C6
+retrieval:
+  top_k: 10
+  context_budget: 2048
