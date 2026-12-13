@@ -132,6 +132,49 @@ def test_explicit_policy_resume_does_not_depend_on_unused_default(tmp_path, monk
     assert sweep.config_key(explicit, "validation", "data") != explicit_before
 
 
+@pytest.mark.parametrize("params", [None, {"policy": None}])
+def test_null_params_and_null_policy_track_default_policy(tmp_path, monkeypatch, params):
+    cfg = load_config(overrides=["method.name=C6"])
+    cfg["method"]["params"] = params
+    default = tmp_path / "policy.yaml"
+    default.write_bytes(b"first\n")
+    monkeypatch.setattr(sweep, "DEFAULT_POLICY", default)
+    first = sweep.config_key(cfg, "validation", "data")
+    default.write_bytes(b"first\r\n")
+    assert sweep.config_key(cfg, "validation", "data") == first
+    default.write_text("second", encoding="utf-8")
+    assert sweep.config_key(cfg, "validation", "data") != first
+
+
+def test_source_identity_normalizes_platform_paths_and_newlines(tmp_path):
+    source = tmp_path / "src" / "trchunk" / "nested" / "module.py"
+    source.parent.mkdir(parents=True)
+    source.write_bytes(b"x = 1\ny = 2\n")
+    linux = tune_c6.source_hashes(tmp_path)
+    source.write_bytes(b"x = 1\r\ny = 2\r\n")
+    assert tune_c6.source_hashes(tmp_path) == linux
+    assert list(linux) == ["src/trchunk/nested/module.py"]
+    source.write_bytes(b"x = 3\r\ny = 2\r\n")
+    assert tune_c6.source_hashes(tmp_path) != linux
+
+
+def test_cache_move_reuses_runs_and_preserves_protocol_and_path_history(tmp_path, data_dir, fakes, monkeypatch):
+    path, _ = tiny_spec(tmp_path)
+    monkeypatch.setattr(tune_c6, "load_tokenizer", lambda *args: WordTokenizer())
+    first_cache, second_cache = tmp_path / "first_cache", tmp_path / "second_cache"
+    root = tune_c6.tune(path, data_dir=data_dir, output_root=tmp_path / "out",
+                        overrides=[f"paths.cache_dir={first_cache}"])
+    before = (root / "protocol.json").read_bytes()
+    protocol = json.loads(before)
+    assert protocol["schema_version"] == 2 and "paths" not in protocol["base"]
+    monkeypatch.setattr(sweep, "run", lambda *a, **kw: pytest.fail("Önbellek yolu değişince koşu tekrarlandı"))
+    again = tune_c6.tune(path, data_dir=data_dir, output_root=tmp_path / "out",
+                         overrides=[f"paths.cache_dir={second_cache}"])
+    assert again == root and (root / "protocol.json").read_bytes() == before
+    history = [json.loads(line) for line in (root / "invocations.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [r["paths"]["cache_dir"] for r in history] == [str(first_cache), str(second_cache)]
+
+
 def test_published_choice_replays_and_matches_live_evaluation_config():
     docs = PROJECT_ROOT / "docs"
     selection = json.loads((docs / "c6_tuning_selection.json").read_text(encoding="utf-8"))

@@ -50,9 +50,15 @@ koşular mevcut koşucunun manifest'iyle tekrar kullanılabilir; yarım koşu ye
 çalışır. Açık aday politikası kullanıldığı için sonuç seçiminin c6.yaml'a
 uygulanması eski adayları gereksiz yere geçersiz kılmaz.
 
+İnceleme sonrası v2 kimliğinde kaynak yolları `/`, kaynak satır sonları LF
+olarak normalize edilir. `paths` bölümü kimliğe girmez; yalnız önbellek taşınması
+tamamlanmış deneyleri yeniden çalıştırmaz. Çalışma zamanı yolları eklemeli
+`invocations.jsonl` kaydında ve koşu başına `config.yaml` içinde korunur.
+
 `results/sweeps/c6_thresholds_v1_<hash>/` altında:
 
-- `protocol.json`, `base.yaml`: dondurulmuş deney tanımı.
+- `protocol.json`: dondurulmuş bilimsel deney tanımı.
+- `base.yaml`: son çağrının çalışma ayarları; `invocations.jsonl`: yol geçmişi.
 - `runs/`, `manifest.jsonl`, `results.csv`: 5 referans ve 24 adayın tam çıktıları.
 - `comparison.csv`: C1–C5, başlangıç C6 ve seçilmiş C6 karşılaştırması.
 - `candidates.csv`: eşikler, profiller ve kalite/maliyet sonuçları.
@@ -134,3 +140,26 @@ Sabit modelin daha önce hesaplanmış vektörleri yeniden kullanıldı; bu nede
 önbellekli sürelerden yöntem hızı sonucu çıkarılmaz. Paket sürümlerini değiştiren
 yeniden üretimlerde ayrı bir önbellek/çıktı klasörü kullanın; bağımlılık kilitleme
 49. görev kapsamındadır.
+
+Yayımlanan `b33b65d3aca9` protokolü tarihsel v1 kaydıdır: o koşunun gerçek
+önbellek yolu ve Mac kaynak özetleri korunmuştur. v2 bakım düzeltmesi bu kaydı,
+24 adayın sonuçlarını veya seçilmiş politikayı yeniden yazmaz. Kaynak kodu
+değiştiği için v2 ile yeni deney farklı kimlik alır; eski kayıtlar silinmez.
+
+## 13 Aralık incelemesi: eşlenmiş 128 token kontrolü
+
+[Selim'in bağımsız Windows incelemesi](https://github.com/minelyazilitas/Rag-tabanli-parcalama-yontemleri/pull/143#pullrequestreview-6319669448)
+24 adayın ve karşılaştırma tablosunun bütün metriklerini ve seçilen politikayı
+birebir yeniden üretti. Ardından, sonuçlar görüldükten sonra yaptığı ayrı ve dar
+128 token/k=10 kontrolünde C2/%0 için yaklaşık **0,839 Recall** bildirdi;
+C2'nin üç overlap ayarında bağlam maliyeti **999–1021 token/soru** aralığındaydı.
+Bu kontrol seçilmiş C6'nın hem daha yüksek Recall hem daha düşük token kullanan
+sabit bir referansla karşılaşabildiğini gösterir. Farkın anlamlı olduğu veya
+nedensel olarak yalnız boyuttan kaynaklandığı iddia edilemez.
+
+Bu ek sayılar burada yeniden ölçülmüş veri olarak yayımlanmıyor; kaynağı
+inceleme yorumudur. Asıl protokolün adayları/seçim kuralı/sonucu korunuyor.
+27. görevin referans ızgarası 128'i içerecek biçimde ayrı bir takip çalışmasında
+genişletilmeli, `selected.yaml` ve C6 karşılaştırması **37. görevden önce**
+yenilenmelidir. Mevcut tablo, eşlenmiş boyut aralığında C1–C5'e karşı C6 token
+üstünlüğü kanıtı olarak kullanılamaz.

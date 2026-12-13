@@ -19,6 +19,7 @@ import json
 import math
 from collections import Counter
 from dataclasses import asdict
+from datetime import datetime
 from pathlib import Path
 
 import yaml
@@ -40,6 +41,12 @@ METRICS = ("top_k", "context_budget", "evaluated_questions", "recall_at_k", "cov
 def digest(value) -> str:
     raw = json.dumps(value, ensure_ascii=False, sort_keys=True, allow_nan=False)
     return hashlib.sha256(raw.encode()).hexdigest()
+
+
+def source_hashes(project_root: Path) -> dict[str, str]:
+    """Aynı Python kaynakları Windows CRLF ve POSIX LF ile aynı özeti verir."""
+    return {p.relative_to(project_root).as_posix(): hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+            for p in sorted((project_root / "src" / "trchunk").rglob("*.py"))}
 
 
 def candidates(initial: dict, grid: dict) -> list[dict]:
@@ -143,15 +150,20 @@ def tune(path: Path, *, data_dir: Path, output_root: Path, overrides: list[str],
         return None
     # Kaynak kodu değiştiğinde eski deneyler sessizce kullanılmaz. C6'nın seçilmiş
     # varsayılan dosyası kaynak özetine girmez; açık politika her koşuda kayıtlıdır.
-    sources = {str(p.relative_to(PROJECT_ROOT)): hashlib.sha256(p.read_bytes()).hexdigest()
-               for p in sorted((PROJECT_ROOT / "src" / "trchunk").rglob("*.py"))}
-    protocol = {"spec": spec, "base": cfg, "references": references, "candidates": plan,
+    sources = source_hashes(PROJECT_ROOT)
+    # Yollar bilimsel ayar değildir. Çalışma zamanı yolları ayrı, eklemeli
+    # kayıtta tutulur; önbellek taşınınca eski protokol/sonuçlar değiştirilmez.
+    scientific_base = {k: v for k, v in cfg.items() if k != "paths"}
+    protocol = {"schema_version": 2, "spec": spec, "base": scientific_base, "references": references, "candidates": plan,
                 "data_sha256": sweeper.data_hash(data_dir, "validation"), "sources": sources}
     protocol_sha = digest(protocol)
     name = spec["name"] + "_" + protocol_sha[:12]
     root = output_root / "sweeps" / name
     root.mkdir(parents=True, exist_ok=True)
     (root / "protocol.json").write_text(json.dumps(protocol, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    with (root / "invocations.jsonl").open("a", encoding="utf-8", newline="\n") as handle:
+        handle.write(json.dumps({"started_at": datetime.now().isoformat(), "paths": cfg.get("paths", {})},
+                                ensure_ascii=False) + "\n")
     base_path = root / "base.yaml"
     base_path.write_text(yaml.safe_dump(cfg, allow_unicode=True), encoding="utf-8")
     blocks = [m["settings"] for m in references["methods"].values()]
