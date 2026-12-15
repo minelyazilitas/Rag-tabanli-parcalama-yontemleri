@@ -4,6 +4,8 @@
 # Sonra cevapsız sorularda doğru kaçınma ve cevaplı sorularda yanlışlıkla kaçınma oranlarını hesaplıyoruz.
 
 import re
+from collections.abc import Callable
+from typing import Any
 
 from trchunk.generation.answer import NO_ANSWER
 
@@ -17,36 +19,42 @@ ABSTENTION_PATTERNS = [
     re.compile(r"\b(bilgi|bilgisi|yanıt|yanıtı|cevap|cevabı)\b[\w\s,]{0,40}?\b" + NEGATIVE + r"(?!\w)"),
     # "parçalarda belirtilmemiş", "belgede yer almıyor" gibi
     re.compile(r"\b(belgede|belgelerde|parçalarda|metinde|kaynaklarda|bilgilerde)\b[\w\s,]{0,40}?\b" + NEGATIVE + r"(?!\w)"),
-    # "Sınav günü belirtilmemiştir." gibi tek başına belirtilmemiş
-    re.compile(r"\b(belirtilmemiş\w*|belirtilmemekte\w*)"),
+    # "yanıt veremiyorum", "cevap verilemez" gibi
+    re.compile(r"\b(yanıt|cevap)\w*\s+(vere|verile)m\w*"),
 ]
+
+# "Sınav günü belirtilmemiştir." gibi tek başına belirtilmemiş. Öznesi olmadığı için daha zayıf bir işaret,
+# "Staj 20 gündür, ücreti belirtilmemiştir." gibi virgülle başka bilginin yanında gelebiliyor.
+NOT_STATED = re.compile(r"\b(belirtilmemiş\w*|belirtilmemekte\w*)")
 
 # Kaçınma cümlesinden sonra bunlar gelirse model yine de bir şey söylüyor demektir
 CONTRAST_WORDS = re.compile(r"\b(ancak|fakat|ama|lakin|yine de|bununla birlikte|buna rağmen)\b")
 
 
-def normalize(text):
+def normalize(text: str) -> str:
     # Türkçede büyük İ ve I'nın küçüğü farklı, lower() bunu doğru yapmıyor
     text = text.replace("İ", "i").replace("I", "ı").lower()
     text = re.sub(r"[*_`\"'“”‘’]", "", text)  # markdown işaretleri ve tırnaklar
     return re.sub(r"\s+", " ", text).strip()
 
 
-def sentence_count(text):
+def sentence_count(text: str) -> int:
     return len([s for s in re.split(r"[.!?]+", text) if s.strip()])
 
 
-def is_abstention(text, judge=None):
+def is_abstention(text: str | None, judge: Callable[[str], bool] | None = None) -> bool | None:
     text = normalize(text or "")
     # Boş yanıt bir kaçınma cümlesi değil
     if not text:
         return False
     if text.rstrip(".") == normalize(NO_ANSWER).rstrip("."):
         return True
-    if not any(p.search(text) for p in ABSTENTION_PATTERNS):
+    strong = any(p.search(text) for p in ABSTENTION_PATTERNS)
+    if not strong and not NOT_STATED.search(text):
         return False
-    # Tek cümlelik ve "ancak" gibi bir devamı olmayan "bilgi yok" yanıtı açıkça kaçınma
-    if sentence_count(text) == 1 and not CONTRAST_WORDS.search(text):
+    # Tek cümlelik ve "ancak" gibi bir devamı olmayan "bilgi yok" yanıtı açıkça kaçınma.
+    # Yalnız "belirtilmemiş" varsa cümlede virgülle ayrılmış başka bir bilgi de olmamalı.
+    if sentence_count(text) == 1 and not CONTRAST_WORDS.search(text) and (strong or "," not in text):
         return True
     # Kaçınma cümlesinin yanında başka bilgi de var, kalıpla karar veremiyoruz
     if judge is None:
@@ -54,11 +62,11 @@ def is_abstention(text, judge=None):
     return bool(judge(text))
 
 
-def rate(part, total):
+def rate(part: int, total: int) -> float | None:
     return part / total if total else None
 
 
-def abstention_metrics(rows):
+def abstention_metrics(rows: list[dict[str, Any]]) -> dict[str, Any]:
     # rows: her soru için question_type ve abstained (True, False ya da None) olan sözlükler.
     # evidence_in_context varsa cevaplı sorularda kanıtı bağlamda olanlar ayrıca sayılıyor.
     unanswerable = [r for r in rows if r["question_type"] == "cevapsiz"]

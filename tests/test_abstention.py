@@ -19,6 +19,8 @@ from trchunk.generation import NO_ANSWER, Answer
     "Yurt bilgisi verilmemiş.",
     "Sınav günü belirtilmemiştir.",
     "Parçalarda bu sorunun yanıtı açıkça yazmıyor.",
+    "Bu soruya belgelere dayanarak yanıt veremiyorum.",
+    "Bu soruya yanıt verilemez.",
 ])
 def test_abstention_patterns(text):
     assert is_abstention(text) is True
@@ -32,6 +34,7 @@ def test_abstention_patterns(text):
     "Bilginin yokluğunda karar kurul tarafından verilir.",
     "Parçalarda bulunan bilgiye göre staj 20 gündür.",
     "Bu bilgi belgede bulunmuştur.",
+    "Komisyon itiraza 15 gün içinde yanıt verir.",
     "",
     None,
 ])
@@ -42,6 +45,8 @@ def test_real_answers_are_not_abstention(text):
 @pytest.mark.parametrize("text", [
     "Belgede bu bilgi yok. Ancak staj 20 gündür.",
     "Ders saatleri belirtilmemiş, ancak dönem 14 haftadır.",
+    # Tek cümle ama virgülden önce gerçek bir bilgi var
+    "Staj süresi 20 iş günüdür, staj ücreti belirtilmemiştir.",
 ])
 def test_mixed_answer_is_undecided_without_judge(text):
     assert is_abstention(text) is None
