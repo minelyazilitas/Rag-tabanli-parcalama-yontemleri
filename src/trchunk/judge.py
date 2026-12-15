@@ -58,16 +58,22 @@ def summarize(records: list[dict[str, Any]], judgments: list[dict[str, Judgment]
     }
 
 
+def check_folder(folder: Path, judge_model: str) -> None:
+    """Puanlanabilir mi: yanıtlar var ve klasörün kendi config.yaml'ındaki üreteç puanlayandan farklı."""
+    folder = Path(folder)
+    if not (folder / "answers.jsonl").exists():
+        raise FileNotFoundError(f"{folder}: answers.jsonl yok; koşu llm.enabled=true ile yapılmalı")
+    generator = yaml.safe_load((folder / "config.yaml").read_text(encoding="utf-8"))["llm"]["model"]
+    if generator == judge_model:
+        raise ValueError(f"{folder}: yanıtlar {judge_model} ile üretilmiş; puanlayan model farklı olmalı")
+
+
 def score_run(folder: Path, judge: Judge, *, judge_cfg: dict[str, Any] | None = None,
               log: Callable[[str], None] = print) -> dict[str, Any]:
     """Klasördeki answers.jsonl'ı puanlar, sonuç dosyalarını günceller; özete eklenen değerleri döndürür."""
     folder = Path(folder)
+    check_folder(folder, judge.model_name)
     answers_path = folder / "answers.jsonl"
-    if not answers_path.exists():
-        raise FileNotFoundError(f"{folder}: answers.jsonl yok; koşu llm.enabled=true ile yapılmalı")
-    run_cfg = yaml.safe_load((folder / "config.yaml").read_text(encoding="utf-8"))
-    if run_cfg["llm"]["model"] == judge.model_name:
-        raise ValueError(f"{folder}: yanıtlar {judge.model_name} ile üretilmiş; puanlayan model farklı olmalı")
     records = [json.loads(line) for line in answers_path.read_text(encoding="utf-8").splitlines() if line.strip()]
     rows = _read_csv(folder / "per_question.csv")
     if [r["qid"] for r in records] != [r["qid"] for r in rows]:
@@ -113,7 +119,11 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("folders", nargs="+", type=Path, help="koşu klasörleri (answers.jsonl içeren)")
     args = parser.parse_args(argv)
     cfg = config_from_args(args)
-    judge = Judge.from_config(cfg)
+    # Üreteç güncel ayardan değil, her klasörün kendi config.yaml'ından denetlenir (#148); hepsi model
+    # yüklenmeden, puanlamaya başlamadan önce: ikinci klasör hatalıysa birincinin saati boşa gitmesin.
+    judge = Judge.from_config(cfg, generator_model=None)
+    for folder in args.folders:
+        check_folder(folder, judge.model_name)
     for folder in args.folders:
         added = score_run(folder, judge, judge_cfg=cfg["judge"], log=lambda message: print(message, flush=True))
         means = {k: v for k, v in added.items() if k.startswith("mean_") and v is not None}

@@ -59,7 +59,7 @@ import yaml
 from trchunk.chunking import BaseChunker, chunker_class
 from trchunk.config import DEFAULT_CONFIG, PROJECT_ROOT, add_config_args, config_from_args, load_config, selected_overrides
 from trchunk.data.dataset import load_documents, load_questions
-from trchunk.evaluation.judge import Judge
+from trchunk.evaluation.judge import Judge, judge_enabled
 from trchunk.evaluation.retrieval import retrieval_metrics, summarize_retrieval
 from trchunk.generation import AnswerGenerator
 from trchunk.retrieval import ChunkIndex, Embedder
@@ -184,13 +184,12 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
         raise ValueError("cost.measure_timings true ya da false olmalı")
     if not isinstance(cfg["llm"]["enabled"], bool):
         raise ValueError("llm.enabled true ya da false olmalı")
-    if not isinstance(cfg["judge"]["enabled"], bool):
-        raise ValueError("judge.enabled true ya da false olmalı")
-    if cfg["judge"]["enabled"] and not cfg["llm"]["enabled"]:
+    use_judge = judge_enabled(cfg)  # bölüm yoksa (eski ayarlar) kapalı
+    if use_judge and not cfg["llm"]["enabled"]:
         raise ValueError("judge.enabled yanıt ister: llm.enabled=true olmalı")
     # Ayar hataları model yüklenmeden, baştan çıksın
     generator = AnswerGenerator.from_config(cfg) if cfg["llm"]["enabled"] else None
-    judge = Judge.from_config(cfg) if cfg["judge"]["enabled"] else None
+    judge = Judge.from_config(cfg, generator_model=cfg["llm"]["model"]) if use_judge else None
 
     started = datetime.now()
     docs, questions = load_split(data_dir, split)

@@ -4,10 +4,11 @@
     scores = judge.score_item(record)       # record: answers.jsonl satırı (koşucu yazar)
     scores["correctness"].score             # 0, 1, 2 ya da None (atlandı / puan alınamadı)
 
-Ölçütler, her biri ayrı istek (0-2; insan formu #43 aynı ölçeği kullanır):
+Ölçütler, her biri ayrı istek (0-2, üçünde de 2 en iyi; insan formu #43 aynı ölçeği kullanır):
 - correctness  (doğruluk): yanıt referans yanıtla çelişiyor mu, soruyu yanıtlıyor mu. Bağlam gösterilmez.
                Cevapsız sorularda referans "belgede cevap yok"tur; bilginin olmadığını söyleyen yanıt doğrudur.
-- completeness (eksik bilgi): referanstaki bilgilerin ne kadarı yanıtta var. Cevapsız sorularda atlanır.
+- completeness (bilgi tamlığı; istemde "EKSİK BİLGİ" başlığıyla): sorunun istediği bilgilerin (referansa göre)
+               ne kadarı yanıtta var, 2 = eksik yok. Cevapsız sorularda atlanır.
 - faithfulness (kaynağa bağlılık): yanıttaki her bilgi modele verilen parçalarda yazıyor mu. Doğru olup
                olmadığına bakılmaz. Yanıt tam olarak NO_ANSWER ise iddia yoktur, atlanır.
 
@@ -120,26 +121,37 @@ def build_messages(record: dict[str, Any], criterion: str) -> list[dict[str, str
     return [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": "\n\n".join(parts)}]
 
 
-_FENCE = re.compile(r"```(?:json)?", re.IGNORECASE)
+_FENCED = re.compile(r"^```(?:json)?\s*(.*?)\s*```$", re.IGNORECASE | re.DOTALL)
+
+
+def _no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    keys = [key for key, _ in pairs]
+    duplicated = sorted({key for key in keys if keys.count(key) > 1})
+    if duplicated:
+        raise ValueError(f"aynı anahtar birden fazla kez var: {', '.join(duplicated)}")
+    return dict(pairs)
 
 
 def parse_judgment(raw: str) -> tuple[int, str]:
-    """Ham çıktıdaki tek JSON nesnesi -> (puan, gerekçe). Geçersizse nedenini söyleyen ValueError."""
-    text = _FENCE.sub("", raw).strip()
-    decoder, found = json.JSONDecoder(), []
-    position = text.find("{")
-    while position != -1:
-        try:
-            value, end = decoder.raw_decode(text, position)
-        except json.JSONDecodeError:
-            position = text.find("{", position + 1)
-            continue
-        if isinstance(value, dict):
-            found.append(value)
-        position = text.find("{", end)
-    if len(found) != 1:
-        raise ValueError("JSON nesnesi bulunamadı" if not found else f"{len(found)} JSON nesnesi var, bir tane olmalı")
-    value = found[0]
+    """Çıktı -> (puan, gerekçe). Geçersizse nedenini söyleyen ValueError (bu metin modele geri gönderilir).
+
+    Çıktının tamamı tek bir JSON nesnesi olmalı (isteğe bağlı ```json çiti içinde). Öncesinde ya da sonrasında
+    metin, ikinci ya da yarım kalmış nesne, kapanmamış dış nesne veya tekrar eden anahtar varsa hangisinin
+    modelin kararı olduğu belirsizdir; puan seçilmez, yeniden sorulur (#148). Train'deki 992 gerçek çıktının
+    990'ı bu biçimde geldi, kalan 2'si zaten bozuktu.
+    """
+    text = raw.strip()
+    fenced = _FENCED.match(text)
+    if fenced:
+        text = fenced.group(1)
+    try:
+        value = json.loads(text, object_pairs_hook=_no_duplicate_keys)
+    except json.JSONDecodeError as problem:
+        if problem.msg == "Extra data":
+            raise ValueError("JSON nesnesinden sonra fazladan metin var; yalnız tek bir nesne yaz") from None
+        raise ValueError("çıktı tek bir geçerli JSON nesnesi değil (yarım ya da bozuk)") from None
+    if not isinstance(value, dict):
+        raise ValueError("çıktı bir JSON nesnesi olmalı")
     score, reason = value.get("puan"), value.get("gerekce")
     if isinstance(score, str) and score.strip() in {"0", "1", "2"}:
         score = int(score.strip())
@@ -154,6 +166,22 @@ def retry_message(error: str) -> str:
     return f"Çıktın geçersizdi: {error}. {OUTPUT_RULE}"
 
 
+JUDGE_KEYS = ("model", "revision", "quantization", "device", "max_new_tokens", "max_retries")
+
+
+def judge_enabled(cfg: dict[str, Any]) -> bool:
+    """judge bölümü olmayan ayar (#35 öncesi koşu ve protokol kayıtları) kapalı sayılır.
+
+    Bölüm varsa enabled açıkça true ya da false olmalı; açıksa eksik alan Judge.from_config'te hata verir.
+    """
+    section = cfg.get("judge")
+    if section is None:
+        return False
+    if not isinstance(section, dict) or not isinstance(section.get("enabled"), bool):
+        raise ValueError("judge.enabled true ya da false olmalı")
+    return section["enabled"]
+
+
 class Judge:
     def __init__(self, llm: LocalLLM, *, max_retries: int = 2):
         if isinstance(max_retries, bool) or not isinstance(max_retries, int) or max_retries < 0:
@@ -161,9 +189,16 @@ class Judge:
         self.llm, self.max_retries = llm, max_retries
 
     @classmethod
-    def from_config(cls, cfg: dict) -> Judge:
-        judge = cfg["judge"]
-        if judge["model"] == cfg["llm"]["model"]:
+    def from_config(cls, cfg: dict, *, generator_model: str | None) -> Judge:
+        """generator_model: yanıtları üreten model. Koşucu kendi üretecini verir. Sonradan puanlamada (CLI)
+        None verilir; üreteç her klasörün kendi config.yaml'ından denetlenir (check_folder), güncel ayardan değil."""
+        judge = cfg.get("judge")
+        if not isinstance(judge, dict):
+            raise ValueError("Ayarda judge bölümü yok")
+        missing = [key for key in JUDGE_KEYS if key not in judge]
+        if missing:
+            raise ValueError(f"judge bölümünde eksik alan: {', '.join(missing)}")
+        if generator_model is not None and judge["model"] == generator_model:
             raise ValueError("Puanlayan model (judge.model) yanıt üreten modelden (llm.model) farklı olmalı")
         # Qwen3'ün düşünme kipi kapalı; şablonu bu anahtarı tanımayan modellerde etkisiz
         llm = LocalLLM(judge["model"], judge["revision"], quantization=judge["quantization"], device=judge["device"],

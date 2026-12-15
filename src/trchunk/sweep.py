@@ -34,6 +34,7 @@ import yaml
 
 from trchunk.chunking.adaptive import DEFAULT_POLICY
 from trchunk.config import PROJECT_ROOT, SELECTED_CONFIG, load_config
+from trchunk.evaluation.judge import judge_enabled
 from trchunk.run import SPLITS, load_split, run, write_csv
 
 SPEC_KEYS = {"name", "base", "split", "runs", "selection"}
@@ -95,7 +96,7 @@ def config_key(cfg: dict[str, Any], split: str, data: str) -> str:
         relevant["cost"] = cfg["cost"]
     if cfg["llm"]["enabled"]:
         relevant["llm"] = cfg["llm"]
-    if cfg["judge"]["enabled"]:
+    if judge_enabled(cfg):  # bölümü olmayan eski ayarlar kapalı sayılır
         relevant["judge"] = cfg["judge"]
     # Açık politika zaten relevant içindedir; kullanılmayan varsayılan dosyanın
     # değişmesi (ör. kalibrasyon sonunda seçimi uygulamak) bu koşuyu geçersiz kılmaz.
