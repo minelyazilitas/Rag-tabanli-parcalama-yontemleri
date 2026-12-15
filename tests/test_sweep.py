@@ -45,10 +45,11 @@ def counted(monkeypatch):
 
 def test_repodaki_tarama_dosyasi_issue_kapsamini_icerir():
     combos = sweeper.expand(sweeper.load_spec(PROJECT_ROOT / "configs" / "sweep.yaml"))
-    assert len(combos) == 5 * 3 * 3 * 3
-    assert {c["chunking.chunk_size"] for c in combos} == {256, 512, 1024}
+    assert len(combos) == 5 * 4 * 3 * 4
+    # 128 ve k=20 #143'ten sonra: C6'nın kullandığı boyut aralığı C1-C5'te de taransın
+    assert {c["chunking.chunk_size"] for c in combos} == {128, 256, 512, 1024}
     assert {c["chunking.overlap"] for c in combos} == {0.0, 0.1, 0.2}
-    assert {c["retrieval.top_k"] for c in combos} == {3, 5, 10}
+    assert {c["retrieval.top_k"] for c in combos} == {3, 5, 10, 20}
 
 
 def test_tarama_tek_tablo_ve_secilen_ayarlar(sweep, tmp_path, fakes, counted):
