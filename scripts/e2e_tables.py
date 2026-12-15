@@ -213,7 +213,9 @@ def _fmt(value: Any, percent: bool = False) -> str:
 MD_COLUMNS = (("questions", "Soru"), ("recall_at_k", "Recall@k"), ("mrr_at_10", "MRR@10"),
               ("mean_context_tokens", "Bağlam token"), ("mean_judge_correctness", "Doğruluk"),
               ("mean_judge_completeness", "Tamlık"), ("mean_judge_faithfulness", "Bağlılık"),
-              ("correct_abstention_rate", "Doğru kaçınma"), ("false_abstention_rate", "Yanlış kaçınma"))
+              ("mean_judge_correctness_unanswerable", "Doğruluk (cevapsız)"),
+              ("correct_abstention_rate", "Doğru kaçınma"), ("false_abstention_rate", "Yanlış kaçınma"),
+              ("undecided_answers", "Belirsiz"))
 
 
 def markdown(tables: dict[str, list[dict[str, Any]]]) -> str:
@@ -231,10 +233,14 @@ def markdown(tables: dict[str, list[dict[str, Any]]]) -> str:
             lines.append("| " + " | ".join(cells) + " |")
         return "\n".join(lines)
 
-    setting = {r["method"]: f"{r['method']} ({r['chunk_size']}/{r['overlap']:g}/k={r['top_k']})" for r in tables["summary"]}
+    def setting(r):
+        # C6'nın chunk_size'ı politikanın üst sınırı; boyut belgeye göre seçiliyor
+        size = "uyarlamalı" if r["method"] == "C6" else f"{r['chunk_size']} token"
+        return f"{r['method']} ({size}, %{r['overlap'] * 100:.0f}, k={r['top_k']})"
     parts = [
         "Doğruluk, tamlık: cevaplı sorular; bağlılık: hepsi (0-2). Recall@k bütçeli bağlamla, MRR tam sıralamayla.",
-        "## Yöntemler", table(tables["summary"], lambda r: setting[r["method"]], "Yöntem (boyut/overlap/k)"),
+        "Kaçınma oranlarına kalıpla karar verilemeyen (belirsiz) yanıtlar katılmaz; sayısı son sütunda.",
+        "## Yöntemler", table(tables["summary"], setting, "Yöntem (boyut, overlap, k)"),
         "## Belge kategorisine göre",
         table(tables["by_category"], lambda r: f"{r['method']} · {r['category']}", "Yöntem · kategori"),
         "## Soru türüne göre",

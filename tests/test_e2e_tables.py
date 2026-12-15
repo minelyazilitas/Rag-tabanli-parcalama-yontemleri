@@ -81,7 +81,7 @@ def test_tablolar_k_dan_bagimsiz_ve_ozetle_tutarli(tmp_path):
         duz = next(r for r in csv.DictReader(f) if r["method"] == "C1" and r["category"] == "duz")
     assert duz["questions"] == "2" and float(duz["recall_at_k"]) == 0.5 and duz["undecided_answers"] == "1"
     md = (out / "tables.md").read_text(encoding="utf-8")
-    assert "C6 (128/0/k=20)" in md and "C1 · yapisal" in md and "C6 · cevapsiz" in md
+    assert "C6 (uyarlamalı, %0, k=20)" in md and "C1 (128 token, %0, k=10)" in md and "C1 · yapisal" in md and "C6 · cevapsiz" in md
 
 
 def test_ozetle_tutmayan_tablo_yazilmaz(tmp_path):
