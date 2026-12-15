@@ -37,7 +37,7 @@ from trchunk.config import PROJECT_ROOT, SELECTED_CONFIG, load_config
 from trchunk.run import SPLITS, load_split, run, write_csv
 
 SPEC_KEYS = {"name", "base", "split", "runs", "selection"}
-IGNORED_SECTIONS = ("paths", "llm", "cost")  # retrieval sonucunu etkilemeyen ayarlar (açık llm/cost: config_key)
+IGNORED_SECTIONS = ("paths", "llm", "judge", "cost")  # retrieval sonucunu etkilemeyen ayarlar (açıksa: config_key)
 AT_K = {"recall_at_k": "evidence_recall_at_{k}", "coverage_at_k": "evidence_coverage_at_{k}",
         "precision_at_k": "context_precision_at_{k}", "unbudgeted_recall_at_k": "unbudgeted_evidence_recall_at_{k}",
         "unbudgeted_coverage_at_k": "unbudgeted_evidence_coverage_at_{k}",
@@ -95,6 +95,8 @@ def config_key(cfg: dict[str, Any], split: str, data: str) -> str:
         relevant["cost"] = cfg["cost"]
     if cfg["llm"]["enabled"]:
         relevant["llm"] = cfg["llm"]
+    if cfg["judge"]["enabled"]:
+        relevant["judge"] = cfg["judge"]
     # Açık politika zaten relevant içindedir; kullanılmayan varsayılan dosyanın
     # değişmesi (ör. kalibrasyon sonunda seçimi uygulamak) bu koşuyu geçersiz kılmaz.
     params = cfg["method"].get("params") or {}

@@ -49,6 +49,20 @@ retrieval:
   # document: yalnız sorunun belgesinde ara (belge bilindiği varsayılır)
   scope: corpus
 
+judge:
+  # true: yanıtlar (llm.enabled) üretildikten sonra ayrı bir modelle 0-2 arası puanlanır (#35):
+  # doğruluk, eksik bilgi, kaynağa bağlılık. Sonradan da yapılabilir: python -m trchunk.judge <koşu klasörü>
+  enabled: false
+  # Yanıt üreten modelden (llm.model) farklı olmalı. Apache 2.0, erişim onayı istemiyor; 4-bit 8 GB karta sığar
+  model: Qwen/Qwen3-8B
+  revision: b968826d9c46dd6066d109eabc6255188de91218
+  quantization: 4bit
+  device: auto
+  # Sıcaklık sabit 0 (greedy): aynı yanıt aynı puanı alır
+  max_new_tokens: 256
+  # Bozuk/eksik JSON'da hatayı söyleyip aynı sohbette en fazla bu kadar tekrar sorulur; yine olmazsa puan boş
+  max_retries: 2
+
 cost:
   # true: embedding önbelleği kullanılmaz, indeksleme süresi ve sorgu gecikmesi gerçekten ölçülür
   # (#34). false: bu iki sütun özet tablosunda boş kalır; önbellekten gelen süre maliyet değildir.
