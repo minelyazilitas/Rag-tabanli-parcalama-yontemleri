@@ -73,10 +73,12 @@ def draw_plot(methods, x_index, metric, output_dir):
             axis.grid(axis="y", alpha=0.25)
             if x_index == 1:
                 axis.xaxis.set_major_formatter(PercentFormatter(xmax=1))
-            if metric == "recall_at_k":
-                axis.set_ylim(0, 1)
-            else:
-                axis.set_ylim(bottom=0)
+
+        # Setting a limit disables autoscaling for every panel sharing this axis.
+        if metric == "recall_at_k":
+            axes[0, 0].set_ylim(0, 1)
+        else:
+            axes[0, 0].set_ylim(bottom=0)
 
         for axis in list(axes.flat)[len(methods):]:
             axis.set_axis_off()
