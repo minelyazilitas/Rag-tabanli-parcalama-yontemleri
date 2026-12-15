@@ -14,6 +14,8 @@ Akış: bölümün belgelerini parçala -> FAISS'e indeksle -> soruları sor -> 
     summary.json       aynı özet + dışlama ayrıntıları
     answers.jsonl      yalnız llm.enabled=true: soru, beklenen yanıt, üretilen yanıt, modele verilen parçalar
                        (puanlama #35 ve kaçınma #36 bunu okur)
+    judgments.jsonl    yalnız judge.enabled=true: LLM-as-a-Judge puanları (#35, ayrıntı: trchunk.judge);
+    judge.yaml         per_question/summary dosyalarına judge_* sütunları eklenir
 
 Kararlar:
 - Bölümler belge bazlıdır (data/splits.json). Korpusa yalnız seçilen bölümün belgeleri girer;
@@ -33,6 +35,7 @@ Kararlar:
   okunmaz ve model önceden ısıtılır; süreler yalnız aynı makinedeki koşular arasında karşılaştırılır.
 - Yanıt üretimi (llm.enabled, #33) bütçeli bağlamı kullanır. input_tokens / output_tokens LLM'in kendi
   tokenizer'ıyla sayılır; context_tokens embedding tokenizer'ıyla sayıldığı için ikisi birebir tutmaz.
+- Puanlama (judge.enabled, #35) yanıt üretiminden sonra, üreteç bellekten çıkarılıp ayrı modelle yapılır.
 - Parça boyutunu sayan ortak tokenizer embedding modeliyle aynı model/revizyondan yüklenir (#136).
 """
 
@@ -56,6 +59,7 @@ import yaml
 from trchunk.chunking import BaseChunker, chunker_class
 from trchunk.config import DEFAULT_CONFIG, PROJECT_ROOT, add_config_args, config_from_args, load_config, selected_overrides
 from trchunk.data.dataset import load_documents, load_questions
+from trchunk.evaluation.judge import Judge
 from trchunk.evaluation.retrieval import retrieval_metrics, summarize_retrieval
 from trchunk.generation import AnswerGenerator
 from trchunk.retrieval import ChunkIndex, Embedder
@@ -180,7 +184,13 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
         raise ValueError("cost.measure_timings true ya da false olmalı")
     if not isinstance(cfg["llm"]["enabled"], bool):
         raise ValueError("llm.enabled true ya da false olmalı")
-    generator = AnswerGenerator.from_config(cfg) if cfg["llm"]["enabled"] else None  # ayar hatası baştan çıksın
+    if not isinstance(cfg["judge"]["enabled"], bool):
+        raise ValueError("judge.enabled true ya da false olmalı")
+    if cfg["judge"]["enabled"] and not cfg["llm"]["enabled"]:
+        raise ValueError("judge.enabled yanıt ister: llm.enabled=true olmalı")
+    # Ayar hataları model yüklenmeden, baştan çıksın
+    generator = AnswerGenerator.from_config(cfg) if cfg["llm"]["enabled"] else None
+    judge = Judge.from_config(cfg) if cfg["judge"]["enabled"] else None
 
     started = datetime.now()
     docs, questions = load_split(data_dir, split)
@@ -260,6 +270,7 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
                 "cited_chunk_ids": list(a.cited_chunk_ids),
                 "context": [{"chunk_id": c.chunk_id, "text": c.text} for c in context],
             })
+        generator.unload()  # puanlayan model aynı karta sığsın
 
     summary = summarize_retrieval(metric_rows)
     unbudgeted = summarize_retrieval(unbudgeted_rows)["means"]
@@ -312,6 +323,10 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
     if answers:
         with open(out / "answers.jsonl", "w", encoding="utf-8", newline="\n") as f:
             f.writelines(json.dumps(a, ensure_ascii=False) + "\n" for a in answers)
+    if judge is not None:
+        from trchunk.judge import score_run  # trchunk.judge bu modülü içe aktarıyor
+
+        score_run(out, judge, judge_cfg=cfg["judge"], log=lambda message: print(message, flush=True))
     return out
 
 
