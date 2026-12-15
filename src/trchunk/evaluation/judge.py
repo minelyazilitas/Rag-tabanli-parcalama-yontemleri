@@ -55,13 +55,17 @@ Puanlar:
 1 = Bilginin bir kısmı referansla uyuşuyor, bir kısmı referansla çelişiyor.
 0 = Ana bilgi referansla çelişiyor ya da yanıt soruyu yanıtlamıyor."""
 
-COMPLETENESS = """Ölçüt: EKSİK BİLGİ. Referans yanıttaki bilgilerin ne kadarının sistemin yanıtında bulunduğuna bak.
-- Referanstaki her önemli bilgiyi (sayı, süre, koşul, liste maddesi, istisna) tek tek ara.
-- Farklı ifade edilmesi sorun değil. Yanıttaki fazla bilgiye ve yanlışlara bakma; bunlar başka ölçütlerde puanlanır.
-- Sistem "bilgi yok" diyorsa referanstaki bilgilerin hiçbirini vermemiştir: 0.
+COMPLETENESS = """Ölçüt: EKSİK BİLGİ. Sorunun yanıtı için gereken bilgilerin sistemin yanıtında bulunup bulunmadığına bak.
+- Önce referanstan sorunun istediği bilgileri (sayı, süre, koşul, liste maddesi, istisna) çıkar. Referansta \
+sorunun sormadığı ek bağlam da olabilir (arka plan, açıklama, parantez içi not); bunların eksikliği puanı düşürmez.
+- Her gerekli bilgiyi sistemin yanıtında ara. Farklı ifade edilmesi sorun değil. Bir bilgiyi eksik saymadan önce \
+yanıtta gerçekten olmadığından emin ol.
+- Yanıttaki fazla bilgiye ve yanlışlara bakma; bunlar başka ölçütlerde puanlanır.
+- Sistem "bilgi yok" diyorsa gerekli bilgilerin hiçbirini vermemiştir: 0.
+- Gerekçede eksik bilgileri adıyla say; eksik yoksa "eksik yok" yaz.
 
 Puanlar:
-2 = Referanstaki önemli bilgilerin hepsi yanıtta var.
+2 = Sorunun istediği bilgilerin hepsi yanıtta var.
 1 = Bir kısmı var, bir kısmı eksik.
 0 = Hiçbiri ya da yalnız önemsiz bir kısmı var."""
 
