@@ -3,7 +3,8 @@
     python scripts/judge_sample.py results/<koşu klasörü> --per-type 5 --out results/judge_sample.csv
 
 Her satırda soru, referans yanıt, sistemin yanıtı, üç puan ve judge'ın gerekçeleri bulunur.
-Kontrol eden kişi "elle_*" sütunlarına kendi puanını yazabilir. Örneklem seed ile sabittir.
+Kontrol eden insan "insan_*" sütunlarına kendi puanını yazar; puanları görmeden yazması için judge_* ve
+reason_* sütunlarını gizleyerek doldurması önerilir. Örneklem seed ile sabittir.
 """
 
 from __future__ import annotations
@@ -36,7 +37,7 @@ def sample(folder: Path, per_type: int, seed: int) -> list[dict]:
                 j = judged[a["qid"]][c]
                 row[f"judge_{c}"] = j["score"]
                 row[f"reason_{c}"] = j["reason"] if j["score"] is not None or j["skipped"] else f"HATA: {j['error']}"
-            row.update({f"elle_{c}": "" for c in CRITERIA})
+            row.update({f"insan_{c}": "" for c in CRITERIA})
             rows.append(row)
     return rows
 

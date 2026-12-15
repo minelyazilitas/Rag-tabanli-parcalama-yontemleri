@@ -3,21 +3,54 @@
 Tarih: 15 Aralık 2026. Görev 35. İstemler yalnız **train** bölümünün yanıtlarında denendi ve
 düzeltildi. Validation ve test sorularına bakılmadı.
 
+## Modeller
+
+| Rol | Model | Revizyon | Ayar |
+|---|---|---|---|
+| Yanıt üreten | `Qwen/Qwen3-4B-Instruct-2507` | `cdbee75f17c01a7cc42f958dc650907174af0554` | 4-bit NF4, greedy, `max_new_tokens` 256 |
+| Puanlayan (judge) | `Qwen/Qwen3-8B` | `b968826d9c46dd6066d109eabc6255188de91218` | 4-bit NF4, greedy, düşünme kipi kapalı, `max_new_tokens` 256 |
+| Embedding | `BAAI/bge-m3` | `5617a9f61b028005a4858fdac845db406aefb181` | `max_seq_length` 1536 |
+
+Judge'ın kaynak kullanımı: yükleme 45 sn, yüklü haliyle 6,1 GB VRAM, en yüksek 7,0 GB. RTX 4060 Laptop'ın 8 GB belleğine sığıyor.
+
+**Neden `Qwen/Qwen3-8B`:**
+
+- Gemma, Llama ve Aya erişim onayı istiyor ve deneme makinesinde HF girişi yok.
+- `Qwen/Qwen3-8B` onay istemiyor ve 8 GB'a sığıyor.
+- Düşünme kipi her istekte yüzlerce token üretir. 37'deki yaklaşık 1100 istek için bu süre kabul edilemez.
+
+**Sınırlılık: judge, yanıt üreten modelle aynı aileden (Qwen3).**
+
+- Aile yanlılığının etkisi ölçülmedi.
+- Yanlılık her yöntemde aynı yönde olabilir. Ama bu bir varsayım: yöntem sıralamasını etkilemediği gösterilmiş değil, mutlak puanların yanlı olup olmadığı da bilinmiyor.
+- Başka aileden bir judge ile karşılaştırma (ör. HF girişi olan bir makinede Gemma) açık bir iş.
+- Model `--set judge.model=... --set judge.revision=...` ile değiştirilir. Değişirse bütün koşular yeniden puanlanmalı.
+
 ## Ne yapıldı
 
-- Üç ölçüt var ve her biri ayrı bir istekle puanlanır. Ölçek 0–2'dir; insan formu (#43) da aynı ölçeği kullanacak.
-  - **Doğruluk:** Yanıtın verdiği bilgi referansla uyuşuyor mu? Bu ölçütte bağlam gösterilmez.
-  - **Eksik bilgi:** Sorunun istediği bilgilerin (referansa göre) ne kadarı yanıtta var?
-  - **Kaynağa bağlılık:** Yanıttaki her bilgi modele verilen parçalarda yazıyor mu? Bu ölçütte referans gösterilmez.
+- Üç ölçüt var ve her biri ayrı bir istekle puanlanır. Ölçek 0–2'dir; insan formu (#43) da aynı ölçeği kullanacak. Üç ölçütte de **2 en iyi** puandır.
+  - **Doğruluk** (`correctness`): Yanıtın verdiği bilgi referansla uyuşuyor mu? Bu ölçütte bağlam gösterilmez.
+  - **Bilgi tamlığı** (`completeness`): Sorunun istediği bilgilerin (referansa göre) ne kadarı yanıtta var? 2 = eksik yok.
+  - **Kaynağa bağlılık** (`faithfulness`): Yanıttaki her bilgi modele verilen parçalarda yazıyor mu? Bu ölçütte referans gösterilmez.
+- Bilgi tamlığı ölçütünün eski adı "eksik bilgi"ydi. İnsan kontrolünde bu ad "0 = eksik yok" diye yanlış okundu, bu yüzden belgelerde adı değiştirildi. Judge isteminde ölçüt hâlâ "EKSİK BİLGİ" başlığıyla geçiyor ve puanların anlamı orada açıkça tanımlı. İstem değişirse bütün koşuların yeniden puanlanması gerekeceği için başlığa dokunulmadı.
 - Atlama kuralları:
-  - `cevapsiz` sorularda eksik bilgi puanlanmaz.
+  - `cevapsiz` sorularda bilgi tamlığı puanlanmaz.
   - Yanıt tam olarak "Belgede bu bilgi yok." ise kaynağa bağlılık puanlanmaz, çünkü denetlenecek iddia yoktur.
   - Cevapsız sorularda doğruluk puanlanır: "bilgi yok" diyen yanıt 2, bilgi uyduran yanıt 0 alır.
-- Çıktı biçimi `{"gerekce": "...", "puan": 0|1|2}` şeklindedir.
-  - Bozuk ya da eksik çıktı gelirse hata mesajı aynı sohbete eklenir ve en fazla `judge.max_retries` (varsayılan 2) kez yeniden sorulur.
-  - Aynı istemi tekrarlamak işe yaramaz, çünkü greedy kod çözmede aynı çıktı gelir.
-  - Bütün denemeler bozuk çıkarsa puan boş kalır ve hata `judgments.jsonl` dosyasına yazılır.
-- Puanlayan model yanıt üreten modelle aynıysa koşu başlamaz. Bu kontrol hem `trchunk.run` hem `trchunk.judge` için geçerlidir.
+- Çıktı biçimi:
+  - Çıktının tamamı tek bir `{"gerekce": "...", "puan": 0|1|2}` nesnesi olmalı; isteğe bağlı olarak `` ```json `` çiti içinde gelebilir.
+  - Şu durumlar geçersiz sayılır ve puan seçilmez (#148):
+    - Nesnenin önünde ya da arkasında metin.
+    - İkinci ya da yarım kalmış nesne.
+    - Kapanmamış dış nesne.
+    - Tekrar eden anahtar.
+  - Geçersiz çıktıda hata mesajı aynı sohbete eklenir ve en fazla `judge.max_retries` (varsayılan 2) kez yeniden sorulur. Aynı istemi tekrarlamak işe yaramaz, çünkü greedy kod çözmede aynı çıktı gelir.
+  - Bütün denemeler geçersiz çıkarsa puan boş kalır ve hata `judgments.jsonl` dosyasına yazılır.
+- Puanlayan model yanıt üreten modelle aynı olamaz:
+  - Koşucu (`trchunk.run`) bunu kendi üreteciyle denetler.
+  - Sonradan puanlama (`python -m trchunk.judge`) her klasörü kendi `config.yaml` dosyasındaki üreteçle denetler; güncel temel ayara bakmaz.
+  - Birden fazla klasör verilirse hepsi, model yüklenmeden ve puanlamaya başlamadan önce denetlenir (#148).
+- `judge` bölümü olmayan eski ayarlarda judge kapalı sayılır; #35 öncesi koşu ve protokol kayıtları değiştirilmeden çalışır. Bölüm açıkça etkinleştirilmiş ama eksik ya da geçersizse, model yüklenmeden hata verilir (#148).
 - Çıktılar:
   - `per_question.csv` dosyasına `judge_*` sütunları eklenir.
   - Ortalamalar ve sayaçlar `summary.csv`/`summary.json` dosyalarına yazılır.
@@ -26,31 +59,8 @@ düzeltildi. Validation ve test sorularına bakılmadı.
 - Doğruluk ortalaması iki ayrı değer olarak verilir:
   - `mean_judge_correctness`: yalnız cevaplanabilir sorular.
   - `mean_judge_correctness_unanswerable`: cevapsız sorular.
-  - Ayrılmalarının nedeni, kaçınma davranışı ile yanıt kalitesinin tek bir sayıda karışmamasıdır.
 - Model yükleme ve üretim, `AnswerGenerator` ile ortak `LocalLLM` sınıfına alındı. Yanıt üretimi değişmedi.
-- Sweep anahtarı `judge` bölümünü yalnız `judge.enabled=true` olduğunda hesaba katar. Böylece eski tarama manifestleri geçerli kalır.
-
-## Model seçimi
-
-**Qwen/Qwen3-8B**, revizyon `b968826d9c46dd6066d109eabc6255188de91218`, Apache 2.0. Ayarlar:
-
-- 4-bit NF4 nicemleme (üreteçle aynı ayar).
-- Düşünme kipi kapalı.
-- Greedy kod çözme.
-
-Ölçülen kaynak kullanımı: yükleme 45 sn, yüklü haliyle 6,1 GB VRAM, en yüksek 7,0 GB. RTX 4060 Laptop'ın 8 GB belleğine sığıyor.
-
-Neden bu model:
-
-- Gemma, Llama ve Aya erişim onayı istiyor ve makinede HF girişi yok.
-- Qwen3-8B onay istemiyor ve 8 GB'a sığıyor.
-- Düşünme kipi her istekte yüzlerce token üretir. 37'deki yaklaşık 1100 istek için bu süre kabul edilemez.
-
-**Risk: üreteçle aynı aileden** (Qwen3-4B-Instruct-2507).
-
-- Bütün yöntemler aynı üreteçle karşılaştırıldığı için aile yanlılığı her yönteme eşit biner. Yöntemlerin sıralaması bundan etkilenmemeli.
-- Mutlak puanlar ise iyimser olabilir.
-- Ekip başka bir model isterse ayar `--set judge.model=... --set judge.revision=...` ile değiştirilir. Bu durumda bütün koşular yeniden puanlanmalı.
+- Sweep anahtarı `judge` bölümünü yalnız judge etkin olduğunda hesaba katar. Böylece eski tarama manifestleri geçerli kalır.
 
 ## Train denemesi
 
@@ -64,81 +74,73 @@ Kullanılan koşu: seçilmiş C2 ayarı (256 token, %0 overlap, k=10), corpus in
 |---|---:|---:|
 | Doğruluk, cevaplanabilir (n=160) | 1,519 | 1,519 |
 | Doğruluk, cevapsız (n=31) | 1,677 | 1,677 |
-| Eksik bilgi (n=160) | 1,038 (0/1/2: 21/112/27) | 1,125 (0/1/2: 22/96/42) |
+| Bilgi tamlığı (n=160) | 1,038 (0/1/2: 21/112/27) | 1,125 (0/1/2: 22/96/42) |
 | Kaynağa bağlılık (n=144) | 1,882 | 1,882 |
 | Puanlanan / atlanan / alınamayan | 495 / 78 / 0 | 495 / 78 / 0 |
 | Yeniden sorulan | 0 | 2 (ikisinde de puan alındı) |
+
+İki istem arasındaki tek fark bilgi tamlığı istemi. İlk istem, sorunun sormadığı ek bağlamın
+eksikliğine de puan kırıyordu. Son istem önce sorunun istediği bilgileri çıkarmayı ve eksik saymadan
+önce yanıtta aramayı istiyor.
 
 Son istemle soru türlerine göre ortalamalar:
 
 | | Çok cümle | Tek parça | Bölümler arası | Cevapsız |
 |---|---:|---:|---:|---:|
 | Doğruluk | 1,54 | 1,57 | 1,45 | 1,68 |
-| Eksik bilgi | 1,20 | 1,25 | 0,92 | — |
+| Bilgi tamlığı | 1,20 | 1,25 | 0,92 | — |
 | Kaynağa bağlılık | 1,98 | 1,74 | 1,82 | 2,00 (n=5) |
 
-Bölümler arası sorularda eksik bilgi puanı en düşük. Bu beklenen bir sonuç, çünkü cevap birden fazla parçaya dağılıyor.
+**Belirlenimcilik:** Doğruluk ve kaynağa bağlılık istemleri iki koşu arasında değişmedi. Bu iki ölçütün 382 ham çıktısı iki koşuda birebir aynı geldi.
 
-**Belirlenimcilik:** İki koşu arasında doğruluk ve kaynağa bağlılık istemleri değişmedi. Bu iki ölçütün 382 ham çıktısı iki koşuda birebir aynı geldi.
+**Ayrıştırıcı değişikliği (#148) puanları değiştirmedi.** İki koşunun 990 puanlı kararı yeni, katı ayrıştırıcıdan geçirildi ve hepsi aynı puanı verdi. Bu yüzden yeniden puanlama gerekmedi.
 
-**Yeniden deneme gerçek veride iki kez çalıştı:**
-
-- q003'te gerekçeden sonra fazladan bir `}` vardı ve JSON bozuldu.
-- q198'de çıktı `max_new_tokens` sınırında kesildi.
-- İkisinde de ikinci denemede geçerli puan alındı.
-
-## 20 soruluk elle kontrol
+## 20 soruluk insan kontrolü
 
 Örneklem `scripts/judge_sample.py` ile çıkarıldı: seed 491, her soru türünden 5 soru. Dosya:
-[judge_sample_train.csv](judge_sample_train.csv). Dosyada soru, referans, yanıt, judge puanları,
-gerekçeler ve `elle_*` sütunları var.
+[judge_sample_train.csv](judge_sample_train.csv). Dosyada şunlar var:
 
-Elle kontrolü Claude, Selim'in oturumunda yaptı. Kaynağa bağlılık için yanıttaki sayılar, adlar
-ve ayırt edici ifadeler modele verilen parçalarda arandı. Bu kontrol kappa hesabı için yeterli değil;
-asıl insan–judge karşılaştırması #44'te yapılacak.
+- Soru, referans, yanıt.
+- Judge puanları ve gerekçeleri (`judge_*`, `reason_*`).
+- İnsan puanları (`insan_*`, `insan_not`).
+- Claude'un daha önce yaptığı ön kontrolün puanları (`claude_*`).
 
-| Ölçüt | Uyuşan | Uyuşmayanlar |
+**İnsan kontrolünü Selim yaptı** (Minel'in PR #147'deki isteği üzerine). Nasıl yapıldı:
+
+- Kör bir form dolduruldu. Formda yalnız soru, referans, yanıt ve modele verilen parçalar vardı; judge'ın ve Claude'un puanları gösterilmedi.
+- q204 satırında Claude'a danışıldı.
+- Selim, judge geliştirilirken bazı örnek sorular hakkında Claude'un yorumlarını görmüştü. Bu yüzden bu puanlar tamamen bağımsız sayılmamalı.
+- Ölçütlerin tanımı formun başında verildi.
+
+| Ölçüt | İnsan = judge | Uyuşmayanlar (insan / judge) |
 |---|---:|---|
-| Doğruluk | 19/20 | q155: judge 2, elle 1 (yanıt bir koşulu bozmuş, aşağıya bakın) |
-| Eksik bilgi | 11/15 | q238, q307, q227, q205: hepsinde judge 1, elle 2 |
-| Kaynağa bağlılık | 14/16 | q204: judge 2, elle 0 · q069: judge 2, elle 1 |
+| Doğruluk | 20/20 | — |
+| Bilgi tamlığı | 8/15 | q196, q238, q307, q250, q155, q227, q205: hepsinde 2 / 1 |
+| Kaynağa bağlılık | 13/16 | q204: 0 / 2 · q069: 0 / 2 · q155: 2 / 1 |
 
-Doğruluk güvenilir görünüyor:
+Bu sayılar insan–judge uyumunun bir ölçüsü değil, yalnız bir ön bakış. 20 soru kappa için yeterli değil; asıl karşılaştırma #44'te yapılacak.
 
-- Doğru kaçınmalar 2, uydurulmuş yanıtlar 0 aldı. Bunlar q204 ve q069: cevapsız soruya bilgi uydurulmuştu.
-- Cevaplanabilir soruda "bilgi yok" diyen yanıt 0 aldı (q024).
+**Ne gösteriyor:**
 
-**Eksik bilgi** en zayıf ölçüt. İlk istemde iki tür hata vardı:
+- **Doğruluk güvenilir görünüyor.** Doğru kaçınmalar 2, uydurulmuş yanıtlar 0 aldı.
+- **Bilgi tamlığında judge insandan katı.** Uyuşmayan 7 sorunun hepsinde insan 2, judge 1 verdi; ters yönde hiç fark yok. Judge'ın bilgi tamlığı puanları gerçek durumdan düşük okunmalı.
+- **Kaynağa bağlılıkta judge, cevapsız sorulardaki uydurmaları kaçırdı.** q204 ve q069'da sistem, parçadaki bir bilgiyi başka bir gruba ya da kapsama aktarıp genellemiş. İnsan 0 verdi, judge 2. Kaynağa bağlılık puanları iyimser okunmalı.
+- q155'te tersi oldu: judge 1, insan 2. Yanıt parçadaki "4,00 üzerinden 3,00" ifadesini "en az 4,00" diye bozmuştu.
 
-- Yanıtta bulunan bilgiyi eksik saydı (q211, q227).
-- Referanstaki ek bağlamın eksikliğine puan kırdı. Örneğin q170'te referanstaki parantez içi "prion hastalığıdır" notu yanıtta yoktu ve soru bunu sormuyordu.
+**Claude'un ön kontrolü** insan kontrolünden önce yapıldı. Otomatik bir değerlendirmedir, insan uyumu yerine geçmez.
 
-İstem artık önce sorunun istediği bilgileri çıkarmayı, eksik saymadan önce yanıtta aramayı ve
-eksikleri gerekçede adıyla saymayı istiyor. 15 soruda elle puanla uyuşma 10'dan 11'e çıktı ve
-ortalama 1,04'ten 1,13'e yükseldi.
+| Ölçüt | Claude = judge | Claude = insan |
+|---|---:|---:|
+| Doğruluk | 19/20 | 19/20 |
+| Bilgi tamlığı | 11/15 | 12/15 |
+| Kaynağa bağlılık | 14/16 | 14/16 |
 
-Bir de "her bilgiyi var/yok diye işaretle" kontrol listesi istemi denendi.
+**İstem denemeleri** de bu ön kontrolle yönlendirildi:
 
-- Uyuşma yine 11/15'te kaldı.
-- Hatalar bu kez iki yönde de çıktı: q332'de model eksik olan bilgiyi "var" saydı.
-- Bu yüzden alınmadı.
+- Kaynağa bağlılık için kapsam aktarmayı açıkça yasaklayan bir cümle denendi. Puanları düzeltmediği için alınmadı.
+- Bilgi tamlığı için her bilgiyi "var/yok" diye işaretleten bir kontrol listesi istemi denendi. O da alınmadı.
 
-Kalan hatalar hep aynı yönde: judge gereğinden katı. Örneğin q238'de soru yalnız dönem sayısını
-soruyor, ama judge referanstaki diğer mezuniyet koşullarının eksikliğine puan kırıyor. Bu yüzden
-mutlak eksik bilgi puanları düşük okunmalı. Yöntemler arasındaki karşılaştırma için sorun daha küçük.
-
-**Kaynağa bağlılık** ince genellemeleri kaçırıyor:
-
-- q069: Parça OKB'nin genel olarak 20-30'lu yaşlarda başladığını söylüyor. Yanıt bunu "erkeklerde" diye daraltmış.
-- q204: Parçalar yalnız şehit/gazi yakınları için ücret muafiyeti tanımlıyor. Yanıt bunu "muafiyet başvurusu için ücret ödenmez" diye genellemiş.
-
-İsteme bu tür aktarmayı açıkça yasaklayan bir cümle eklenip denendi; iki soru da değişmedi, q155
-ise yanlış yöne (1'den 2'ye) kaydı. Bu yüzden o değişiklik geri alındı. Judge açık uydurmaları ve
-bozulmuş sayıları yakalıyor: q155'te yanıt "4,00 üzerinden 3,00" ifadesini "en az 4,00" diye
-bozmuştu ve judge 1 verdi. Kapsam kaydırmayı ise yakalamıyor; kaynağa bağlılık puanları iyimser okunmalı.
-
-**Gerekçeler** bazen puanla ya da yanıtla çelişiyor. Örneğin q205'te yanıtta olan bilgi "belirtilmemiş" deniyor.
-Puan esas alınmalı; gerekçe yalnız ipucu.
+**Gerekçeler** bazen puanla ya da yanıtla çelişiyor. Örneğin q205'te yanıtta olan bilgi "belirtilmemiş" deniyor. Puan esas alınmalı; gerekçe yalnız ipucu.
 
 ## Süre ve maliyet (37 için)
 
@@ -149,27 +151,29 @@ Puan esas alınmalı; gerekçe yalnız ipucu.
 | Kaynağa bağlılık isteği, medyan | 7,7 sn | 18,8 sn |
 
 Kaynağa bağlılık istemi yaklaşık 3500 token. İki koşuda bu ölçütün çıktıları birebir aynıydı. Buna
-rağmen son koşuda yavaşladığı için farkı makinenin o anki durumuna bağlıyoruz (ısınma, güç modu);
-istem farkından kaynaklanmıyor.
+rağmen son koşuda yavaşladığı için farkı makinenin o anki durumuna bağlıyoruz; istem farkından
+kaynaklanmıyor. Bu farkın nedeni ölçülmedi.
 
 37 için hesap: 69 validation sorusu × 6 yöntem = 414 yanıt. Bu yanıtların puanlanması, yanıt üretimine
 ek olarak yaklaşık **2,2–4,1 saat** sürer.
 
-Koşucu (`trchunk.run`) önce bütün yanıtları üretir ve üreteci bellekten boşaltır, sonra judge'ı
-yükler. İki model aynı anda bellekte durmaz.
+Koşucu önce bütün yanıtları üretir ve üreteci bellekten boşaltır, sonra judge'ı yükler. İki model
+aynı anda bellekte durmaz.
 
 ## Testler
 
-- `pytest -q`: 656 geçti, 1 atlandı. Bunların 23'ü judge için yeni yazıldı.
-  - JSON ayrıştırma ve yeniden deneme.
-  - Atlama kuralları.
-  - İstem içeriği.
-  - Ayar hataları.
+- `pytest -q`: 673 geçti, 1 atlandı. Bunların 36'sı judge testi.
+  - JSON ayrıştırma, yeniden deneme, atlama kuralları, istem içeriği ve ayar hataları.
   - Aynı model reddi.
   - Uçtan uca koşu ve klasörü yeniden puanlama.
+- #148 için regresyon testleri:
+  - Yarım ek nesne ve kapanmamış dış nesne puan sayılmıyor, yeniden soruluyor; hepsi bozuksa puan boş kalıyor.
+  - CLI üreteci arşivin kendi ayarından okuyor. Birden fazla klasör verildiğinde hepsi puanlamadan önce denetleniyor.
+  - Dondurulmuş `docs/c6_tuning_protocol.json` ayarı değiştirilmeden tarama anahtarında çalışıyor.
+  - `judge` bölümü olmayan ayarla koşu, yanıt üretimi kapalıyken de açıkken de çalışıyor.
 - `ruff check .`: temiz.
 
 ## Açık sorular
 
-- Judge'ın üreteçle aynı aileden olması kabul edilebilir mi? Gated bir model için ekipte HF girişi olan biri koşabilir.
-- 0–2 ölçeği #43 formu ve #44 kappa hesabı için uygun mu?
+- Judge'ın üreteçle aynı aileden olması kabul edilebilir mi, yoksa başka aileden bir judge ile karşılaştırma yapılsın mı? Bunun için HF girişi gerekir.
+- 0–2 ölçeği ve "bilgi tamlığı" adı #43 formu ile #44 kappa hesabı için uygun mu?

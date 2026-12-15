@@ -105,11 +105,11 @@ python -m trchunk.judge results/<koşu klasörü>   # yanıtları önceden üret
 
 Yanıtlar, yanıtı üreten modelden farklı bir modelle (`judge.model`, varsayılan
 Qwen3-8B, 4-bit) üç ölçütte 0–2 arası puanlanır. **Doğruluk:** yanıt referans
-yanıtla uyuşuyor mu? **Eksik bilgi:** sorunun istediği bilgilerin (referansa
+yanıtla uyuşuyor mu? **Bilgi tamlığı:** sorunun istediği bilgilerin (referansa
 göre) ne kadarı yanıtta var? **Kaynağa bağlılık:** yanıttaki her bilgi modele
 verilen parçalarda yazıyor mu? Puanlar `per_question.csv` dosyasındaki `judge_*` sütunlarına, ortalamalar
 özet dosyalarına yazılır. Gerekçeler ve ham çıktılar `judgments.jsonl`
-dosyasındadır. Bozuk JSON gelirse aynı soru tekrar sorulur. Ayrıntılar ve elle
+dosyasındadır. Üç ölçütte de 2 en iyi puandır. Bozuk JSON gelirse aynı soru tekrar sorulur. Ayrıntılar ve elle
 kontrol: [docs/judge_review.md](docs/judge_review.md).
 
 ## Klasörler
