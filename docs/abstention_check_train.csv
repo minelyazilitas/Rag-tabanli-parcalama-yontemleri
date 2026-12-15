@@ -1,0 +1,36 @@
+﻿qid,question_type,question,answer,human_label,function_label
+q241,bolumler_arasi,Açık lise sınavında kopya çeken bir öğrenciye ne ceza verilir?,"Açık lise sınavında kopya çeken bir öğrenciye ceza verilmesi, belgelerde belirtilen hükümlere göre şu şekilde açıklanır:
+
+Kopya çeken bir adayın sınavı geçersiz kabul edilir. Bu durumda, kopya çeken veya kopya veren adaylar hakkında suç duyurusu yapılır ve 6114 sayılı Kanun’a göre işlem yapılır. Ayrıca, kopya çeken adayın sınavı iptal edilir ve bu aday, sınavın yapıldığı tarihten itibaren iki yıl süreyle Başkanlık tarafından yapılan hiçbir sınava ve yerleştirmeye aday olarak başvuramaz ve giremez.",0,0
+q196,bolumler_arasi,Lise son sınıf öğrencisi Doğuş Üniversitesi'nden ders alabilir mi?,"Evet, lise son sınıf öğrencisi Doğuş Üniversitesi'nden ders alabilir.
+
+Bu durum, belge parçalarında ""orta öğretim kurumları son sınıf öğrencisi olanlara"" dair ifade edilmiştir. Bu ifade, doğrudan lise son sınıf öğrencisinin Doğuş Üniversitesi'nde ders alabileceğini gösterir. Ayrıca, bu tür öğrenciler misafir öğrenci olarak ders almak isteyebilirler ve bu durumun hak ve yükümlülükleri belirlendiği de belirtilmiştir.",0,0
+q238,bolumler_arasi,Açık liseden mezun olmak için en az kaç dönem okunmalıdır?,Açık liseden mezun olmak için en az 8 dönem okunmalıdır.,0,0
+q332,bolumler_arasi,Saldırganlar ve şiddete uğrayan sağlık çalışanları çoğunlukla hangi cinsiyettedir?,"Saldırganlar çoğunlukla erkektir. Şiddet olaylarında saldırgan cinsiyet dağılımı %74,5 (n:158) erkek, %25,5 (n:54) kadındır. Bu durum, şiddetin erkekler tarafından daha sık uygulandığına dair doğrudan bilgiyi verir.",0,0
+q307,bolumler_arasi,Yapay sinir ağları devre tasarımında neden tercih edilir?,"Yapay sinir ağları devre tasarımında tercih edilir çünkü büyük verilerin analizinde etkili olurlar ve özellikle grafik işlemcilerinin kullanılmasıyla donanım kısıtlamalarının ortadan kalkması nedeniyle performans gösterirler. Ayrıca, girdi ve çıkış arasındaki hata sinyalleri ile ağırlıkların güncellenmesi sayesinde hata fonksiyonunun etkileri yayılır ve toplam hata değeri minimize edilir. Bu nedenle, devre tasarım modelleri gibi büyük veri içeren çalışmalarda öğrenme yöntemlerinde YSA ön plana çıkar.",0,0
+q216,cevapsiz,Hıdrellez'de dilek kağıtlarını hangi ağaca asmak gerekir?,Belgede bu bilgi yok.,1,1
+q208,cevapsiz,Türk kahvesinin yanında gelen su neden kahveden önce içilir?,Belgede bu bilgi yok.,1,1
+q204,cevapsiz,Muafiyet başvurusu için belirli bir ücret ödenir mi?,"Muafiyet başvurusu için belirli bir ücret ödenmez. Ücret muafiyetleri, şehit/gazi yakınlığı, ders muafiyeti, hazırlık sınıfı veya yabancı dil gibi durumlar için uygulanır ancak bu durumlarda başvuru ücreti alınmaz. ÖSYM, bu muafiyetler için başvuru hizmeti ücreti, sınav ücreti ve yerleştirme ücreti almadan yararlanma hakkını verir. Başvuru merkezleri ve bankalar, kılavuzda belirtilen ücretler dışında herhangi bir işlem için ücret talep edemez.",0,0
+q136,cevapsiz,Libet deneyine kaç kişi katılmıştır?,Belgede bu bilgi yok.,1,1
+q069,cevapsiz,Erkeklerde OKB kaç yaşlarında başlar?,"Erkeklerde OKB genellikle 20-30’lu yaşlarda başlar. Ancak erkeklerde daha erken yaşlarda başlamasına karşın, genel olarak kadınlarda daha sık görülmektedir.",0,0
+q250,cok_cumle,Bilinci kapalı ama durumu acil olan bir hastaya onayı olmadan müdahale edilebilir mi?,"Evet, bilinci kapalı ama durumu acil olan bir hastaya onayı olmadan müdahale edilebilir.",0,0
+q161,cok_cumle,Kernel trick nedir?,"Kernel trick, x→Φ(x) dönüşümünün yapılmasıyla elde edilen çok boyutlu uzaydaki iç çarpımlar <Φ(x₁), Φ(x₂)> yerine K(X₁, X₂) = Φ(X₁)·Φ(X₂) şeklinde tanımlanan bir çekirdek fonksiyonu kullanarak hesaplanmasını sağlar. Bu yöntem, büyük veri kümelerinde doğrudan çok boyutlu uzayda iç çarpım hesaplamalarını yapmak yerine, daha az işlem ve zamanla bu hesaplamaları gerçekleştirmek için kullanılır. Bu da özellikle çok büyük veri miktarları için verimli bir çözüm sunar.",0,0
+q289,cok_cumle,PICS veri seti nasıl çoğaltıldı ve çoğaltılma sebebi neydi?,"PICS veri seti, veri sayısının az olması nedeniyle aşırı uyum ve ezberleme sorununa yol açabileceğinden, veri artırma yöntemi ile çoğaltılmıştır. Veri artırma işlemi, 15 derece döndürme, yüzde 5 oranında genişlik ve yükseklik kaydırma, kesme, yakınlaştırma ve yatay döndürme gibi yöntemlerin farklı kombinasyonlarıyla uygulanmıştır. Her resimden 14 tane görüntü çoğaltılarak toplam 15 resim elde edilmiştir. Bu sayede her duygu için 690 resim, 7 duygu için toplam 4830 resim elde edilmiştir.",0,0
+q155,cok_cumle,Çift anadal programına başvuru şartları nelerdir?,"Çift anadal programına başvuru şartları şunlardır:
+
+- Öğrenci, başvurduğu döneme kadar devam ettiği anadal programında almakla yükümlü olduğu tüm dersleri başarıyla tamamlamış olmalı,  
+- Ağırlıklı genel not ortalaması en az 3,00 olmalı,  
+- Anadal programının ilgili sınıfında başarı sıralaması itibariyle en üst %20’de bulunmalı.  
+
+Eğer anadal genel not ortalaması en az 4,00 olup 3,00’den yüksek olmasına rağmen sınıf sıralaması en üst %20’de olmamışsa, ilgili yılın taban puanından az olmaları koşuluyla başvurabilirler. Bu durumda sınıfın ilk %20’sine girip ağırlıklı genel not ortalaması yüksek olana öncelik verilir.",0,0
+q227,cok_cumle,Hangi kanserler için ücretsiz tarama yapılıyor?,"Ücretsiz tarama yapılan kanser türleri şunlardır:
+
+- Meme kanseri: 40-69 yaş arası kadınlara yılda bir klinik muayene, 2 yılda bir mamografi  
+- Rahim ağzı kanseri: 30-65 yaş arası kadınlara 5 yılda bir HPV-DNA testi  
+- Kalın bağırsak kanseri: 50-70 yaş arası bireylerde 2 yılda bir Gaitada Gizli Kan Testi (GGK), 10 yılda bir kolonoskopi",0,0
+q205,tek_parca,Kahveyi İstanbul'a kim getirmiştir?,Kahveyi İstanbul'a Memlûk Çerkeslerinden Osmanlı'nın Yemen valisi Özdemir Paşa getirmiştir.,0,0
+q024,tek_parca,2026 YKS Başvuru Kılavuzu'na göre şu an bir üniversitede lisans programında okuyorum ve dördüncü sınıfım. Tekrar YKS'ye girmek istiyorum. Öğrenim durumu kodu olarak hangi kodu yazmalıyım?,Belgede bu bilgi yok.,1,1
+q170,tek_parca,Öldürücü ailesel uyuyamama hastalığı hangi yaş aralığındaki bireylerde görülür?,Öldürücü ailesel uyuyamama hastalığı 40 – 60 yaş arası kişilerde görülür.,0,0
+q178,tek_parca,DeepScribe hangi tabletler üzerindeki yazıtları analiz etmek için kullanılmıştır?,"DeepScribe, Ahameniş İmparatorluğu dönemine ait kil tabletler üzerindeki yazıtları analiz etmek için kullanılmıştır.",0,0
+q211,tek_parca,Cehennem filmi Yerebatan Sarnıcı'nda mı çekildi?,"Cehennem filmi Yerebatan Sarnıcı'nda çekilmemiştir.  
+Filmde Yerebatan Sarnıcı bölümleri için Budapeşte'deki film platosunda sarnıcın birebir kopyası yapılmış ve çekimler orada yapılmıştır.",0,0
