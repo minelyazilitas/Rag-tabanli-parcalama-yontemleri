@@ -113,6 +113,21 @@ dahildir. Windows ve Linux'ta FAISS aynı süreçte çalışmaya devam eder.
 
 `core` klasörü başka hiçbir modülü import etmemeli. Parçalama yöntemleri de FAISS veya LLM kısmına bağlı olmamalı, hepsini `experiments` içinde birleştiriyoruz.
 
+## Chunk boyutu ve overlap duyarlılık grafikleri (#95)
+
+Depo kökünden tek komutla dört grafiği PNG ve PDF olarak `figures/` altına yazın.
+
+```sh
+python scripts/plot_sensitivity.py
+```
+
+Komut varsayılan olarak `docs/sweep_c1_c5_val.csv` tablosunu kullanır. Başka bir
+tarama tablosu için CSV yolunu ilk argüman olarak verin veya çıktı dizinini
+`--output-dir` ile belirtin. Grafikler `top_k=5` satırlarındaki `recall_at_k` ve
+`mean_context_tokens` değerlerini gösterir. Chunk boyutu grafiğinde her çizgi
+sabit bir overlap oranını, overlap grafiğinde ise sabit bir chunk boyutunu
+temsil eder. Her yöntem kendi panelinde aynı ölçekle gösterilir.
+
 ## Nasıl çalışıyoruz
 
 Herkes kendi branch'inde çalışıyor, main'e direkt push yok. İş bitince PR açıp açıklamaya `Closes #issue_no` yazıyoruz.
