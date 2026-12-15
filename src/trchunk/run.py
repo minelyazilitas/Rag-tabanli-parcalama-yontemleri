@@ -59,6 +59,7 @@ import yaml
 from trchunk.chunking import BaseChunker, chunker_class
 from trchunk.config import DEFAULT_CONFIG, PROJECT_ROOT, add_config_args, config_from_args, load_config, selected_overrides
 from trchunk.data.dataset import load_documents, load_questions
+from trchunk.evaluation.abstention import abstention_metrics, is_abstention
 from trchunk.evaluation.judge import Judge, judge_enabled
 from trchunk.evaluation.retrieval import retrieval_metrics, summarize_retrieval
 from trchunk.generation import AnswerGenerator
@@ -259,18 +260,26 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
         generator.load()
         for q, row, context in zip(questions, rows, contexts):
             a = generator.answer(q["question"], context)
+            # Kaçınma (#36): kalıpla karar verilemeyen yanıtlar None (belirsiz) kalıyor
+            abstained = is_abstention(a.text)
             row.update({
                 "answer": a.text, "cited_chunk_ids": "|".join(a.cited_chunk_ids), "input_tokens": a.input_tokens,
                 "output_tokens": a.output_tokens, "generation_seconds": a.seconds, "answer_truncated": a.truncated,
+                "abstained": abstained,
             })
             answers.append({
                 "qid": q["qid"], "doc_id": q["doc_id"], "question_type": q["question_type"], "question": q["question"],
                 "reference_answer": q.get("answer"), "answer": a.text, "raw_answer": a.raw_text,
-                "cited_chunk_ids": list(a.cited_chunk_ids),
+                "abstained": abstained, "cited_chunk_ids": list(a.cited_chunk_ids),
                 "context": [{"chunk_id": c.chunk_id, "text": c.text} for c in context],
             })
         generator.unload()  # puanlayan model aynı karta sığsın
 
+    # Kanıtın tamamı modele verilen bağlamdaysa, bu soruda kaçınmak gerçekten yanlış
+    abstention = dict.fromkeys(abstention_metrics([]))  # LLM kapalıyken sütunlar boş
+    if generator is not None:
+        abstention = abstention_metrics(
+            [{**row, "evidence_in_context": row[f"evidence_recall_at_{top_k}"] == 1} for row in rows])
     summary = summarize_retrieval(metric_rows)
     unbudgeted = summarize_retrieval(unbudgeted_rows)["means"]
     stats = index.stats
@@ -298,6 +307,7 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
         "mean_input_tokens": _mean(rows, "input_tokens"), "mean_output_tokens": _mean(rows, "output_tokens"),
         "mean_generation_seconds": _mean(rows, "generation_seconds"),
         "answer_truncated_rate": _mean(rows, "answer_truncated"),
+        **abstention,
     }
 
     out = output_root / f"{started:%Y-%m-%d_%H%M%S}_{name}"
