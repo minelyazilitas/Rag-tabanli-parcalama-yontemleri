@@ -96,6 +96,22 @@ Ek ortam değişkeni gerekmez. Aynı FAISS indeksi, skorlar ve dosya biçimi
 kullanılır; indeksleme ve arama sürelerine süreç başlatma/aktarım maliyeti de
 dahildir. Windows ve Linux'ta FAISS aynı süreçte çalışmaya devam eder.
 
+### Yanıt puanlama: LLM-as-a-Judge (#85)
+
+```sh
+python -m trchunk.run --selected C3 --set llm.enabled=true --set judge.enabled=true
+python -m trchunk.judge results/<koşu klasörü>   # yanıtları önceden üretilmiş koşuyu puanlamak için
+```
+
+Yanıtlar, yanıtı üreten modelden farklı bir modelle (`judge.model`, varsayılan
+Qwen3-8B, 4-bit) üç ölçütte 0–2 arası puanlanır. **Doğruluk:** yanıt referans
+yanıtla uyuşuyor mu? **Bilgi tamlığı:** sorunun istediği bilgilerin (referansa
+göre) ne kadarı yanıtta var? **Kaynağa bağlılık:** yanıttaki her bilgi modele
+verilen parçalarda yazıyor mu? Puanlar `per_question.csv` dosyasındaki `judge_*` sütunlarına, ortalamalar
+özet dosyalarına yazılır. Gerekçeler ve ham çıktılar `judgments.jsonl`
+dosyasındadır. Üç ölçütte de 2 en iyi puandır. Bozuk JSON gelirse aynı soru tekrar sorulur. Ayrıntılar ve elle
+kontrol: [docs/judge_review.md](docs/judge_review.md).
+
 ## Klasörler
 
 - `src/trchunk/core` : Document ve Chunk sınıfları
