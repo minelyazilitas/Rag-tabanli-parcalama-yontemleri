@@ -1,0 +1,5 @@
+inherit: full.yaml
+method:
+  params:
+    components:
+      overlap: false
