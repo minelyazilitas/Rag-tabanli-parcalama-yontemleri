@@ -4,6 +4,7 @@ import argparse
 import csv
 import json
 import random
+import secrets
 import sys
 from collections import defaultdict
 from pathlib import Path
@@ -87,20 +88,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runs", nargs="+", type=Path, help="summary.json ve answers.jsonl içeren koşu klasörleri")
     parser.add_argument("--size", type=int, default=100, help="Seçilecek yanıt sayısı")
-    parser.add_argument("--seed", type=int, default=491)
+    parser.add_argument("--seed", type=int, help="Özel tohumu kullanarak bir formu yeniden üretir")
     parser.add_argument("--output-dir", type=Path, default=Path("results/blind_review"))
     args = parser.parse_args()
     if args.size < 1:
         parser.error("--size pozitif olmalı.")
+    seed = args.seed if args.seed is not None else secrets.randbits(256)
     try:
-        form, key = review_rows(balanced_sample(read_answers(args.runs), args.size, args.seed))
+        form, key = review_rows(balanced_sample(read_answers(args.runs), args.size, seed))
         args.output_dir.mkdir(parents=True, exist_ok=True)
         write_csv(args.output_dir / "form.csv", FORM_FIELDS, form)
         write_csv(args.output_dir / "key.csv", KEY_FIELDS, key)
+        (args.output_dir / "seed.txt").write_text(f"{seed}\n", encoding="ascii")
     except (OSError, ValueError, TypeError, KeyError) as error:
         parser.error(str(error))
     print(f"{len(form)} değerlendirme satırı: {args.output_dir / 'form.csv'}")
-    print(f"Eşleştirme anahtarı: {args.output_dir / 'key.csv'}")
+    print("Koordinatör dosyaları: key.csv ve seed.txt")
 
 
 if __name__ == "__main__":

@@ -154,15 +154,18 @@ python scripts/blind_review.py <C1-koşusu> <C2-koşusu> <C3-koşusu> <C4-koşus
 ```
 
 Örneklem yöntem ve soru türü çiftlerine turlar halinde dağıtılır. Bir grup
-tükenirse kalan satırlar diğer gruplardan alınır. `--size` ve `--seed` ile
-örneklem büyüklüğü ve rastgele seçim değiştirilebilir.
+tükenirse kalan satırlar diğer gruplardan alınır. `--size` örneklem büyüklüğünü
+belirler. Betik varsayılan olarak işletim sisteminden rastgele bir tohum alır ve
+`results/blind_review/seed.txt` dosyasına kaydeder. Aynı girdiler ve örneklem
+büyüklüğüyle formu yeniden üretmek için bu değeri `--seed` ile verin.
 
-`results/blind_review/form.csv` dosyasını değerlendiricilerle paylaşın. Formdaki
-soru, modele verilen numaralı bağlam ve yanıt üzerinden doğruluk, tamlık ve
-kaynağa bağlılığı 0–2 aralığında puanlayın. `key.csv` dosyasını değerlendirme
-tamamlanana kadar yalnız koordinatör saklar. Form ve anahtar `review_id` ile
-birleştirilir. `docs/e2e_val/per_question.csv` modele verilen bağlam metnini
-içermediği için form girdisi olarak ham koşu klasörleri kullanılır.
+Puanlama verisi olarak değerlendiricilere yalnız `results/blind_review/form.csv`
+dosyasını verin. Puanlama sırasında depodaki yanıt ve sonuç tablolarına bakmadan
+yalnız formu kullanın. [Puanlama talimatı](docs/blind_review_instructions.md)
+doğruluk, tamlık ve kaynağa bağlılık alanlarını açıklar. `key.csv` ve `seed.txt`
+yalnız koordinatörde kalır. Form ve anahtar `review_id` ile birleştirilir.
+`docs/e2e_val/per_question.csv` modele verilen bağlam metnini içermediği için form
+girdisi olarak ham koşu klasörleri kullanılır.
 
 ## Doğrulama sonuçlarının karşılaştırma grafikleri (#96)
 
