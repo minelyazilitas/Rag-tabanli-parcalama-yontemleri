@@ -144,6 +144,53 @@ tarama tablosu için CSV yolunu ilk argüman olarak verin veya çıktı dizinini
 sabit bir overlap oranını, overlap grafiğinde ise sabit bir chunk boyutunu
 temsil eder. Her yöntem kendi panelinde aynı ölçekle gösterilir.
 
+## Kör insan değerlendirmesi (#93)
+
+#37'deki C1–C6 koşu klasörlerini kullanarak 100 yanıtlık formu üretin.
+Her klasörde koşucunun yazdığı `summary.json` ve `answers.jsonl` bulunmalı.
+
+```sh
+python scripts/blind_review.py <C1-koşusu> <C2-koşusu> <C3-koşusu> <C4-koşusu> <C5-koşusu> <C6-koşusu>
+```
+
+Örneklem yöntem ve soru türü çiftlerine turlar halinde dağıtılır. Bir grup
+tükenirse kalan satırlar diğer gruplardan alınır. `--size` örneklem büyüklüğünü
+belirler. Betik varsayılan olarak işletim sisteminden rastgele bir tohum alır ve
+`results/blind_review/seed.txt` dosyasına kaydeder. Aynı girdiler ve örneklem
+büyüklüğüyle formu yeniden üretmek için bu değeri `--seed` ile verin.
+
+Puanlama verisi olarak değerlendiricilere yalnız `results/blind_review/form.csv`
+dosyasını verin. Puanlama sırasında depodaki yanıt ve sonuç tablolarına bakmadan
+yalnız formu kullanın. [Puanlama talimatı](docs/blind_review_instructions.md)
+doğruluk, tamlık ve kaynağa bağlılık alanlarını açıklar. `key.csv` ve `seed.txt`
+yalnız koordinatörde kalır. Form ve anahtar `review_id` ile birleştirilir.
+`docs/e2e_val/per_question.csv` modele verilen bağlam metnini içermediği için form
+girdisi olarak ham koşu klasörleri kullanılır.
+
+## Doğrulama sonuçlarının karşılaştırma grafikleri (#96)
+
+```sh
+python scripts/plot_results.py
+```
+
+Komut `figures/` altında yöntem karşılaştırması, belge kategorisi, kalite–maliyet
+ve ablasyon için birer PNG ve PDF üretir. İlk iki grafik #89'un %95 belge
+bootstrap aralıklarını kullanır. Ablasyon grafiği #88'deki Recall@20 değerlerini
+ve tam C6'ya göre yüzde puan farkını gösterir.
+
+Kalite–maliyet grafiği C1–C5 için #37'de seçilen chunk boyutu ve overlap ile
+#77'nin `k=5` koşularındaki Evidence Recall@5 ve ortalama bağlam tokenını kullanır.
+C6 noktası, #37'de kaydedilen bütçeli bağlamın ilk beş parçasından hesaplanır.
+Betik, önce her sorunun kaynak konumlarını ve token sayısını özgün `k=20`
+sonuçlarına karşı doğrular. Cevapsız sorular Recall ortalamasına katılmaz,
+bağlam tokenı ortalamasına katılır. [C6 özeti](docs/validation_analysis/c6_top5_summary.json)
+ham koşu klasörüyle yeniden üretilebilir.
+
+```sh
+python scripts/replay_c6_top5.py <C6-koşusu>
+python scripts/plot_results.py --c6-top5-summary results/c6_top5_summary.json
+```
+
 ## Nasıl çalışıyoruz
 
 Herkes kendi branch'inde çalışıyor, main'e direkt push yok. İş bitince PR açıp açıklamaya `Closes #issue_no` yazıyoruz.
