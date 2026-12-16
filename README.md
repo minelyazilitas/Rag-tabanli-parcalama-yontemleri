@@ -144,6 +144,47 @@ tarama tablosu için CSV yolunu ilk argüman olarak verin veya çıktı dizinini
 sabit bir overlap oranını, overlap grafiğinde ise sabit bir chunk boyutunu
 temsil eder. Her yöntem kendi panelinde aynı ölçekle gösterilir.
 
+## Kör insan değerlendirmesi (#93)
+
+#37'deki C1–C6 koşu klasörlerini kullanarak 100 yanıtlık formu üretin.
+Her klasörde koşucunun yazdığı `summary.json` ve `answers.jsonl` bulunmalı.
+
+```sh
+python scripts/blind_review.py <C1-koşusu> <C2-koşusu> <C3-koşusu> <C4-koşusu> <C5-koşusu> <C6-koşusu>
+```
+
+Örneklem yöntem ve soru türü çiftlerine turlar halinde dağıtılır. Bir grup
+tükenirse kalan satırlar diğer gruplardan alınır. `--size` ve `--seed` ile
+örneklem büyüklüğü ve rastgele seçim değiştirilebilir.
+
+`results/blind_review/form.csv` dosyasını değerlendiricilerle paylaşın. Formdaki
+soru, modele verilen numaralı bağlam ve yanıt üzerinden doğruluk, tamlık ve
+kaynağa bağlılığı 0–2 aralığında puanlayın. `key.csv` dosyasını değerlendirme
+tamamlanana kadar yalnız koordinatör saklar. Form ve anahtar `review_id` ile
+birleştirilir. `docs/e2e_val/per_question.csv` modele verilen bağlam metnini
+içermediği için form girdisi olarak ham koşu klasörleri kullanılır.
+
+## Doğrulama sonuçlarının karşılaştırma grafikleri (#96)
+
+```sh
+python scripts/plot_results.py
+```
+
+Komut `figures/` altında yöntem karşılaştırması, belge kategorisi, kalite–maliyet
+ve ablasyon için birer PNG ve PDF üretir. İlk iki grafik #89'un %95 belge
+bootstrap aralıklarını kullanır. Ablasyon grafiği #88'deki Recall@20 değerlerini
+ve tam C6'ya göre yüzde puan farkını gösterir.
+
+Kalite–maliyet grafiği C1–C5 için #37'de seçilen chunk boyutu ve overlap ile
+#77'nin `k=5` koşularındaki Evidence Recall@5 ve ortalama bağlam tokenını kullanır.
+C6'yı bu grafiğe eklemek için seçilmiş C6 politikasıyla aynı doğrulama ayarlarında
+bir `k=5` koşusu çalıştırıp özetini verin.
+
+```sh
+python -m trchunk.run --config configs/c6_eval.yaml --split val --set retrieval.top_k=5 --set llm.enabled=false --set judge.enabled=false
+python scripts/plot_results.py --c6-top5-summary <C6-k5-koşusu>/summary.json
+```
+
 ## Nasıl çalışıyoruz
 
 Herkes kendi branch'inde çalışıyor, main'e direkt push yok. İş bitince PR açıp açıklamaya `Closes #issue_no` yazıyoruz.
