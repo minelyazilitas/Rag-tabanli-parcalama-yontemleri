@@ -1,0 +1,15 @@
+{
+  "method": "C6",
+  "split": "validation",
+  "scope": "corpus",
+  "top_k": 5,
+  "context_budget": 2048,
+  "questions": 69,
+  "evaluated_questions": 58,
+  "evidence_recall_at_5": 0.6817733990147784,
+  "mean_context_tokens": 587.536231884058,
+  "source_run": "C6_policy-cap512-ov0.1_k20_corpus_validation",
+  "source_commit": "819ef140f8a4784320054b01fbd780daa64a001c",
+  "tokenizer_model": "BAAI/bge-m3",
+  "tokenizer_revision": "5617a9f61b028005a4858fdac845db406aefb181"
+}

@@ -177,12 +177,15 @@ ve tam C6'ya göre yüzde puan farkını gösterir.
 
 Kalite–maliyet grafiği C1–C5 için #37'de seçilen chunk boyutu ve overlap ile
 #77'nin `k=5` koşularındaki Evidence Recall@5 ve ortalama bağlam tokenını kullanır.
-C6'yı bu grafiğe eklemek için seçilmiş C6 politikasıyla aynı doğrulama ayarlarında
-bir `k=5` koşusu çalıştırıp özetini verin.
+C6 noktası, #37'de kaydedilen bütçeli bağlamın ilk beş parçasından hesaplanır.
+Betik, önce her sorunun kaynak konumlarını ve token sayısını özgün `k=20`
+sonuçlarına karşı doğrular. Cevapsız sorular Recall ortalamasına katılmaz,
+bağlam tokenı ortalamasına katılır. [C6 özeti](docs/validation_analysis/c6_top5_summary.json)
+ham koşu klasörüyle yeniden üretilebilir.
 
 ```sh
-python -m trchunk.run --config configs/c6_eval.yaml --split val --set retrieval.top_k=5 --set llm.enabled=false --set judge.enabled=false
-python scripts/plot_results.py --c6-top5-summary <C6-k5-koşusu>/summary.json
+python scripts/replay_c6_top5.py <C6-koşusu>
+python scripts/plot_results.py --c6-top5-summary results/c6_top5_summary.json
 ```
 
 ## Nasıl çalışıyoruz

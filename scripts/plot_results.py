@@ -155,7 +155,8 @@ def main():
     parser.add_argument("--intervals", type=Path, default=Path("docs/validation_analysis/bootstrap.csv"))
     parser.add_argument("--sweep", type=Path, default=Path("docs/sweep_c1_c5_val.csv"))
     parser.add_argument("--ablations", type=Path, default=Path("docs/validation_analysis/ablations.md"))
-    parser.add_argument("--c6-top5-summary", type=Path, help="C6 k=5 koşusunun summary.json dosyası")
+    parser.add_argument("--c6-top5-summary", type=Path, default=Path("docs/validation_analysis/c6_top5_summary.json"),
+                        help="C6 k=5 ölçümünü içeren JSON özeti")
     parser.add_argument("--output-dir", type=Path, default=Path("figures"))
     args = parser.parse_args()
     try:

@@ -17,6 +17,8 @@ def test_quality_cost_uses_top_five_and_keeps_unmeasured_method_out(tmp_path):
     points = read_quality_cost(summary, sweep)
     assert list(points) == ["C1", "C2", "C3", "C4", "C5"]
     assert all(tokens < 2048 and 0 < recall < 1 for tokens, recall in points.values())
+    replayed_c6 = ROOT / "docs/validation_analysis/c6_top5_summary.json"
+    assert read_quality_cost(summary, sweep, replayed_c6)["C6"] == pytest.approx((587.536231884058, 0.6817733990147784))
     c6 = tmp_path / "summary.json"
     record = {"method": "C6", "split": "validation", "scope": "corpus", "top_k": 20, "context_budget": 2048,
               "questions": 69, "evaluated_questions": 58, "mean_context_tokens": 750, "evidence_recall_at_5": 0.62}
