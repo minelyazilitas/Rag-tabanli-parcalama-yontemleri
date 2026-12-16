@@ -28,7 +28,7 @@ OUTCOMES = ("judge_correctness", "judge_completeness", "judge_faithfulness")
 RESPONSE = (*OUTCOMES, "judge_correctness_unanswerable", "correct_abstention_rate",
             "false_abstention_rate", "false_abstention_rate_with_evidence", "answer_truncated_rate")
 IDENTITY = ("qid", "doc_id", "category", "question_type")
-CASE_KINDS = ("full_evidence_incorrect", "no_evidence_correct")
+CASE_KINDS = ("full_evidence_incorrect", "partial_evidence_incorrect", "no_evidence_correct")
 TABLE_FIELDS = {
     "bootstrap": ("method", "category", "metric", "questions", "documents", "mean", "ci_low", "ci_high"),
     "paired": ("method_a", "method_b", "metric", "questions", "documents", "mean_difference", "ci_low", "ci_high",
@@ -189,12 +189,16 @@ def correlations(method: str, category: str, rows: list[dict]) -> list[dict]:
 
 
 def discordance(row: dict) -> str | None:
-    if row["recall_at_k"] is None or row["coverage_at_k"] is None:
+    recall, coverage, correctness = row["recall_at_k"], row["coverage_at_k"], row["judge_correctness"]
+    if recall is None or coverage is None:
         return None
-    if row["recall_at_k"] == 1 and row["judge_correctness"] == 0:
-        return CASE_KINDS[0]
-    if row["coverage_at_k"] == 0 and row["judge_correctness"] == 2:
-        return CASE_KINDS[1]
+    if correctness == 0:
+        if recall == 1:
+            return "full_evidence_incorrect"
+        if coverage > 0 and recall < 1:
+            return "partial_evidence_incorrect"
+    if coverage == 0 and correctness == 2:
+        return "no_evidence_correct"
     return None
 
 

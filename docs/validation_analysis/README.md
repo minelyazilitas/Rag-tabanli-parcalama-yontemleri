@@ -41,7 +41,7 @@ Doğrulama verisinde Holm sonrası hiçbir karşılaştırmada p < 0,05 çıkmad
 
 [Spearman tablosu](correlations.csv), Recall ve Coverage ile judge doğruluk ve kaynağa bağlılık puanlarının ilişkisini yöntem ve belge kategorisi bazında verir. Katsayılar betimseldir. İki değişkenden biri sabitse katsayı boş. Yöntem genelinde Recall ile doğruluk arasındaki ρ değerleri 0,249 (C3) ile 0,501 (C4) arasında. C1’in kaynağa bağlılık puanı bu karşılaştırmada sabit.
 
-[Sayım tablosu](discordance_counts.csv) ve [soru listesi](discordance_questions.csv) 28 tam kanıtlı yanlış yanıt (`Recall = 1`, doğruluk puanı 0) ve 6 kanıtsız doğru yanıt (`Coverage = 0`, doğruluk puanı 2) içeriyor. Sayılar yöntem-soru eşleşmelerini gösterir. Kanıtın yalnız bir kısmını içeren bağlamlar bu iki sınıfın dışında kalır.
+[Sayım tablosu](discordance_counts.csv) ve [soru listesi](discordance_questions.csv) 28 tam kanıtlı yanlış yanıt (`Recall = 1`, doğruluk puanı 0), 15 kısmi kanıtlı yanlış yanıt (`Coverage > 0`, `Recall < 1`, doğruluk puanı 0) ve 6 kanıtsız doğru yanıt (`Coverage = 0`, doğruluk puanı 2) içeriyor. Sayılar yöntem-soru eşleşmelerini gösterir.
 
 ```sh
 python scripts/validation_analysis.py docs/e2e_val/per_question.csv

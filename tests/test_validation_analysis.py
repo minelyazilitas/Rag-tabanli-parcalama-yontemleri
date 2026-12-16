@@ -44,10 +44,24 @@ def test_discordance_distinguishes_zero_coverage_from_partial_evidence():
     def issue(recall, coverage, correctness):
         return analysis["discordance"](dict(recall_at_k=recall, coverage_at_k=coverage, judge_correctness=correctness))
     assert issue(1.0, 1.0, 0) == "full_evidence_incorrect"
+    assert issue(0.0, 0.25, 0) == "partial_evidence_incorrect"
     assert issue(0.0, 0.0, 2) == "no_evidence_correct"
+    assert issue(0.0, 0.0, 0) is None
     assert issue(0.0, 0.25, 2) is None
     assert issue(1.0, 1.0, 1) is None
     assert issue(0.0, 0.0, None) is None
+
+
+def test_partial_evidence_incorrect_appears_in_counts_and_question_list():
+    row = analysis["normalize"]({
+        "qid": "q038", "doc_id": "d1", "category": "karma", "question_type": "tek_parca",
+        "recall_at_k": "0.3333333333333333", "coverage_at_k": "0.2256", "judge_correctness": "0",
+    }, None)
+    tables = analysis["build_tables"]({"C1": {"q038": row}}, 20, 491)
+    assert {(item["method"], item["category"]): item["partial_evidence_incorrect"]
+            for item in tables["discordance_counts"]} == {("C1", "all"): 1, ("C1", "karma"): 1}
+    case, = tables["discordance_questions"]
+    assert (case["method"], case["qid"], case["case"]) == ("C1", "q038", "partial_evidence_incorrect")
 
 
 def test_combined_input_rejects_nonmatching_cohorts(tmp_path):
