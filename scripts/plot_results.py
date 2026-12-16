@@ -3,6 +3,7 @@
 import argparse
 import csv
 import json
+import sys
 from pathlib import Path
 
 import matplotlib
@@ -147,6 +148,8 @@ def plot_ablations(rows):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--summary", type=Path, default=Path("docs/e2e_val/summary.csv"))
     parser.add_argument("--intervals", type=Path, default=Path("docs/validation_analysis/bootstrap.csv"))

@@ -4,6 +4,7 @@ import argparse
 import csv
 import json
 import random
+import sys
 from collections import defaultdict
 from pathlib import Path
 
@@ -81,6 +82,8 @@ def write_csv(path, fields, rows):
 
 
 def main():
+    sys.stdout.reconfigure(encoding="utf-8")
+    sys.stderr.reconfigure(encoding="utf-8")
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("runs", nargs="+", type=Path, help="summary.json ve answers.jsonl içeren koşu klasörleri")
     parser.add_argument("--size", type=int, default=100, help="Seçilecek yanıt sayısı")

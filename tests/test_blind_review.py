@@ -9,7 +9,8 @@ ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "blind_review.py"
 
 
-def test_blind_form_balances_strata_and_keeps_method_only_in_key(tmp_path):
+def test_blind_form_balances_strata_and_keeps_method_only_in_key(tmp_path, monkeypatch):
+    monkeypatch.setenv("PYTHONIOENCODING", "cp1252")
     folders = []
     for method in ("C1", "C2"):
         folder = tmp_path / method
@@ -25,8 +26,10 @@ def test_blind_form_balances_strata_and_keeps_method_only_in_key(tmp_path):
 
     first, second = tmp_path / "first", tmp_path / "second"
     for output, runs in ((first, folders), (second, folders[::-1])):
-        subprocess.run([sys.executable, str(SCRIPT), *map(str, runs), "--size", "8", "--output-dir", str(output)],
-                       cwd=ROOT, check=True, capture_output=True)
+        result = subprocess.run([sys.executable, str(SCRIPT), *map(str, runs), "--size", "8", "--output-dir", str(output)],
+                                cwd=ROOT, capture_output=True, encoding="utf-8")
+        assert result.returncode == 0, result.stderr
+        assert "Eşleştirme anahtarı" in result.stdout
 
     for name in ("form.csv", "key.csv"):
         assert (first / name).read_bytes() == (second / name).read_bytes()

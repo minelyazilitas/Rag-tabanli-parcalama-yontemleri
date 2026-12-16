@@ -27,10 +27,14 @@ def test_quality_cost_uses_top_five_and_keeps_unmeasured_method_out(tmp_path):
     assert read_quality_cost(summary, sweep, c6) == {**points, "C6": (750.0, 0.62)}
 
 
-def test_plot_results_exports_expected_png_and_pdf_files(tmp_path):
-    subprocess.run([sys.executable, str(SCRIPT), "--output-dir", str(tmp_path)], cwd=ROOT, check=True, capture_output=True)
+def test_plot_results_exports_expected_png_and_pdf_files(tmp_path, monkeypatch):
+    monkeypatch.setenv("PYTHONIOENCODING", "cp1252")
+    output = tmp_path / "çıktı"
+    result = subprocess.run([sys.executable, str(SCRIPT), "--output-dir", str(output)], cwd=ROOT, capture_output=True, encoding="utf-8")
+    assert result.returncode == 0, result.stderr
+    assert "çıktı" in result.stdout
     names = ("overall", "by_category", "quality_cost", "ablations")
-    assert {p.name for p in tmp_path.iterdir()} == {f"results_{name}.{ext}" for name in names for ext in ("png", "pdf")}
+    assert {p.name for p in output.iterdir()} == {f"results_{name}.{ext}" for name in names for ext in ("png", "pdf")}
     for name in names:
-        assert (tmp_path / f"results_{name}.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
-        assert (tmp_path / f"results_{name}.pdf").read_bytes().startswith(b"%PDF-")
+        assert (output / f"results_{name}.png").read_bytes().startswith(b"\x89PNG\r\n\x1a\n")
+        assert (output / f"results_{name}.pdf").read_bytes().startswith(b"%PDF-")
