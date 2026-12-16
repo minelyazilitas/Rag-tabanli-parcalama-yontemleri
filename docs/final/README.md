@@ -5,6 +5,9 @@ C1–C5 için `configs/selected.yaml` (128 token, k=20), C6 için #37'deki polit
 (`configs/ablations/full.yaml`), A1–A5 için `configs/ablations/a1–a5.yaml`. Test kümesi 12 belge ve
 66 soru içeriyor (56 cevaplı, 10 cevapsız). Bölümler `data/splits.json` (seed 42).
 
+Bir istisna: koşucudan önceki ilk FAISS duman testi bölüm ayrımı yapmadan 66 test sorusunu da içerdi
+(PR #134). O testte yalnız bütün soruların toplu Recall@5 değerine bakıldı, ona göre ayar seçilmedi.
+
 ## Dosyalar
 
 | Dosya | İçerik |
