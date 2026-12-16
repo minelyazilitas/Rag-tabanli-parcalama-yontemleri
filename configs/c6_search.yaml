@@ -2,7 +2,7 @@
 name: c6_thresholds_v1
 base: base.yaml
 initial_policy: c6_initial.yaml
-selected_configs: selected.yaml
+selected_configs: selected_31.yaml  # 31 bu seçimle yapıldı; güncel seçim selected.yaml (#87)
 split: validation
 top_k: 10
 context_budget: 2048

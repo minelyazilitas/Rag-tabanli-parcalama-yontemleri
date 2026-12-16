@@ -8,11 +8,13 @@ split: validation
 # Bütün kombinasyonları denemek istemiyorsanız birden çok blok yazın, ör:
 #   - {method.name: C4, chunking.chunk_size: 256, method.params: {threshold: 10}}
 #   - {method.name: C4, chunking.chunk_size: 256, method.params.threshold: [10, 20, 30]}
+# 128 ve k=20 #143'ten sonra eklendi: C6'nın küçük profili 128 kullanıyor, C1-C5 aynı aralıkta
+# taranmadan karşılaştırma adil olmuyordu; 128'de k=10 bütçenin yarısını dolduruyor (~1000/2048).
 runs:
   - method.name: [C1, C2, C3, C4, C5]
-    chunking.chunk_size: [256, 512, 1024]
+    chunking.chunk_size: [128, 256, 512, 1024]
     chunking.overlap: [0.0, 0.1, 0.2]
-    retrieval.top_k: [3, 5, 10]
+    retrieval.top_k: [3, 5, 10, 20]
 
 selection:
   # Ana ölçüt: LLM'e gerçekten giden (bütçeli) bağlamın Evidence Recall'ı.

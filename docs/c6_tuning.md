@@ -10,7 +10,8 @@ uzun belge koşulu değiştirilmez. Profillerin semantik eşikleri, C4 alt yönt
 parçalama eşiğidir; belge özelliğindeki kosinüs eşiğinden ayrıdır.
 
 Yalnız doğrulama bölümü kullanılır. C1–C5'in `configs/selected.yaml` içindeki
-seçilmiş ayarları aynı makinede, aynı embedding modeli/tokenizer/revizyonuyla
+(37'de ızgara 128 ile genişleyince bu seçim `configs/selected_31.yaml` olarak
+donduruldu; protokol onu okur) seçilmiş ayarları aynı makinede, aynı embedding modeli/tokenizer/revizyonuyla
 yeniden çalıştırılır. Referansların hepsinde k=10 olduğu için C6 da k=10 ve
 2048 **embedding token'ı** bağlam bütçesiyle değerlendirilir. Recall@5 ile
 Recall@10 aynı sütunda karşılaştırılmaz. LLM üretilmez; LLM tokenizer'ı bütçeyi

@@ -4,89 +4,89 @@
 sweep:
   name: c1_c5
   split: validation
-  configs: 135
+  configs: 240
   tolerance_questions: 1
   evaluated_questions: 58
   commits:
-  - 676b870962ad6b7e71f6165d39667ba43dad5297
+  - 72aeed74fefff9a3e208fc5842fcf18a5fa93b47
 methods:
   C1:
     settings:
       method.name: C1
-      chunking.chunk_size: 256
+      chunking.chunk_size: 128
       chunking.overlap: 0.2
-      retrieval.top_k: 10
+      retrieval.top_k: 20
     scores:
-      recall_at_k: 0.7921
-      best_recall_at_k: 0.7921
-      coverage_at_k: 0.7886
-      mrr_at_10: 0.6947
-      ndcg_at_10: 0.6351
-      mean_context_tokens: 2035.0145
-      mean_context_chunks: 8.0
-      n_chunks: 1185
+      recall_at_k: 0.8485
+      best_recall_at_k: 0.8485
+      coverage_at_k: 0.8586
+      mrr_at_10: 0.7126
+      ndcg_at_10: 0.6537
+      mean_context_tokens: 2040.7246
+      mean_context_chunks: 16.0
+      n_chunks: 2358
       equivalent_configs: 1
   C2:
     settings:
       method.name: C2
-      chunking.chunk_size: 256
+      chunking.chunk_size: 128
       chunking.overlap: 0.0
-      retrieval.top_k: 10
+      retrieval.top_k: 20
     scores:
-      recall_at_k: 0.819
-      best_recall_at_k: 0.819
-      coverage_at_k: 0.8247
-      mrr_at_10: 0.666
-      ndcg_at_10: 0.6587
-      mean_context_tokens: 1913.5362
-      mean_context_chunks: 9.2754
-      n_chunks: 1299
+      recall_at_k: 0.86
+      best_recall_at_k: 0.86
+      coverage_at_k: 0.8572
+      mrr_at_10: 0.7148
+      ndcg_at_10: 0.6772
+      mean_context_tokens: 1911.8261
+      mean_context_chunks: 19.4058
+      n_chunks: 2664
       equivalent_configs: 3
   C3:
     settings:
       method.name: C3
-      chunking.chunk_size: 256
-      chunking.overlap: 0.0
-      retrieval.top_k: 10
+      chunking.chunk_size: 128
+      chunking.overlap: 0.1
+      retrieval.top_k: 20
     scores:
-      recall_at_k: 0.8046
-      best_recall_at_k: 0.8046
-      coverage_at_k: 0.8045
-      mrr_at_10: 0.6725
-      ndcg_at_10: 0.666
-      mean_context_tokens: 1924.3333
-      mean_context_chunks: 8.2174
-      n_chunks: 1028
-      equivalent_configs: 1
+      recall_at_k: 0.8739
+      best_recall_at_k: 0.885
+      coverage_at_k: 0.868
+      mrr_at_10: 0.707
+      ndcg_at_10: 0.6613
+      mean_context_tokens: 1998.5942
+      mean_context_chunks: 18.0435
+      n_chunks: 2275
+      equivalent_configs: 2
   C4:
     settings:
       method.name: C4
-      chunking.chunk_size: 256
-      chunking.overlap: 0.2
-      retrieval.top_k: 10
+      chunking.chunk_size: 128
+      chunking.overlap: 0.1
+      retrieval.top_k: 20
     scores:
-      recall_at_k: 0.8428
-      best_recall_at_k: 0.8428
-      coverage_at_k: 0.8416
-      mrr_at_10: 0.6759
-      ndcg_at_10: 0.6583
-      mean_context_tokens: 1938.0725
-      mean_context_chunks: 9.4203
-      n_chunks: 1402
-      equivalent_configs: 1
+      recall_at_k: 0.8638
+      best_recall_at_k: 0.8682
+      coverage_at_k: 0.8633
+      mrr_at_10: 0.7372
+      ndcg_at_10: 0.694
+      mean_context_tokens: 1967.8986
+      mean_context_chunks: 19.1304
+      n_chunks: 2660
+      equivalent_configs: 3
   C5:
     settings:
       method.name: C5
-      chunking.chunk_size: 256
-      chunking.overlap: 0.0
-      retrieval.top_k: 10
+      chunking.chunk_size: 128
+      chunking.overlap: 0.1
+      retrieval.top_k: 20
     scores:
-      recall_at_k: 0.7921
-      best_recall_at_k: 0.8046
-      coverage_at_k: 0.8022
-      mrr_at_10: 0.6489
-      ndcg_at_10: 0.6517
-      mean_context_tokens: 1887.971
-      mean_context_chunks: 9.087
-      n_chunks: 1371
-      equivalent_configs: 3
+      recall_at_k: 0.8539
+      best_recall_at_k: 0.864
+      coverage_at_k: 0.8605
+      mrr_at_10: 0.7323
+      ndcg_at_10: 0.6897
+      mean_context_tokens: 1983.9855
+      mean_context_chunks: 18.5797
+      n_chunks: 2546
+      equivalent_configs: 2
