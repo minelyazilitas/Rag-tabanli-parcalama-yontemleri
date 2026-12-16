@@ -112,6 +112,20 @@ def test_ayni_yontem_iki_kez_ve_eksik_judge(tmp_path):
         tables["load_run"](first["folder"])
 
 
+def test_test_bolumu_yalniz_final_ile(tmp_path):
+    final = {("run_info", "final"): True}
+    test_runs = [tables["load_run"](write_run(tmp_path, m, 20, split="test", overrides=final)) for m in ("C1", "C2")]
+    with pytest.raises(ValueError, match="--final"):
+        tables["check_runs"](test_runs)
+    assert tables["check_runs"](test_runs, final=True) == []
+    val = tables["load_run"](write_run(tmp_path, "C3", 20))
+    with pytest.raises(ValueError, match="--final"):  # doğrulama koşusu nihai tabloya karışmaz
+        tables["check_runs"]([val], final=True)
+    unflagged = tables["load_run"](write_run(tmp_path, "C4", 20, split="test"))
+    with pytest.raises(ValueError, match="--final"):
+        tables["check_runs"]([unflagged], final=True)
+
+
 def test_farkli_commit_uyari(tmp_path):
     runs = [tables["load_run"](write_run(tmp_path, "C1", 10)),
             tables["load_run"](write_run(tmp_path, "C2", 10, overrides={("run_info", "commit"): "def"}))]
