@@ -1,0 +1,4 @@
+# #37 ile aynı doğrulama erişimi ayarları.
+inherit: ../c6_eval.yaml
+retrieval:
+  top_k: 20
