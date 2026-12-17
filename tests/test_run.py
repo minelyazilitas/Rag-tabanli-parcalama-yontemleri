@@ -23,6 +23,8 @@ def test_c1_dogrulamada_bastan_sona_sonuc_klasoru(data_dir, tmp_path, fakes, cap
     assert cfg["method"]["name"] == "C1" and cfg["chunking"]["chunk_size"] == 8
     assert cfg["run_info"]["split"] == "validation" and cfg["run_info"]["final"] is False
     assert "commit" in cfg["run_info"] and cfg["run_info"]["argv"][:2] == ["--config", cfg["run_info"]["argv"][1]]
+    environment = cfg["run_info"]["environment"]  # #47: sonuç klasöründe kütüphane sürümleri
+    assert environment["python"] and environment["packages"]["numpy"] and "torch" in environment["packages"]
 
     rows = read_csv(out / "per_question.csv")
     assert [r["qid"] for r in rows] == ["v1", "v2", "v3", "v4"]  # yalnız doğrulama soruları

@@ -1,6 +1,7 @@
 """C1-C6 uçtan uca koşularını tek yerde toplar, yöntem / kategori / soru türü tablolarını yazar (#37).
 
     python scripts/e2e_tables.py results/<C1 koşusu> ... results/<C6 koşusu> --output-dir docs/e2e_val
+    python scripts/e2e_tables.py results/final/methods/* --final --output-dir docs/final   # test (#47)
 
 Koşular python -m trchunk.run ile llm.enabled=true ve judge.enabled=true açıkken yapılmış olmalı.
 Yazılanlar (--output-dir):
@@ -94,8 +95,11 @@ def load_run(folder: Path) -> dict[str, Any]:
     return {"folder": folder, "cfg": cfg, "summary": summary, "method": summary["method"], "rows": rows}
 
 
-def check_runs(runs: list[dict[str, Any]]) -> list[str]:
-    """Koşular karşılaştırılabilir mi; değilse ValueError. Uyarıları (ör. farklı commit) döndürür."""
+def check_runs(runs: list[dict[str, Any]], final: bool = False) -> list[str]:
+    """Koşular karşılaştırılabilir mi; değilse ValueError. Uyarıları (ör. farklı commit) döndürür.
+
+    final=True yalnız test bölümünün nihai koşularını (#47, --split test --final) kabul eder.
+    """
     methods = [r["method"] for r in runs]
     if len(set(methods)) != len(methods):
         raise ValueError(f"Aynı yöntem birden çok kez verilmiş: {methods}")
@@ -103,8 +107,10 @@ def check_runs(runs: list[dict[str, Any]]) -> list[str]:
     for run in runs:
         if run["summary"]["split"] != first["summary"]["split"]:
             raise ValueError(f"{run['folder'].name}: bölüm {run['summary']['split']}, diğerleri {first['summary']['split']}")
-        if run["summary"]["split"] == "test":
-            raise ValueError("Test bölümü #47'ye ayrılmış; bu tablo doğrulama/eğitim içindir")
+        if final and (run["summary"]["split"] != "test" or not run["cfg"]["run_info"].get("final")):
+            raise ValueError(f"{run['folder'].name}: --final yalnız --split test --final koşularıyla kullanılır")
+        if not final and run["summary"]["split"] == "test":
+            raise ValueError("Test bölümü #47'ye ayrılmış; nihai tablolar için --final verin")
         for section, key in SHARED:
             if run["cfg"][section][key] != first["cfg"][section][key]:
                 raise ValueError(f"{run['folder'].name}: {section}.{key} = {run['cfg'][section][key]!r}, "
@@ -253,9 +259,10 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("runs", nargs="+", type=Path, help="koşu klasörleri (her yöntemden bir tane)")
     parser.add_argument("--output-dir", type=Path, default=Path("docs/e2e_val"))
+    parser.add_argument("--final", action="store_true", help="test bölümünün nihai koşuları (#47)")
     args = parser.parse_args(argv)
     runs = [load_run(folder) for folder in args.runs]
-    for warning in check_runs(runs):
+    for warning in check_runs(runs, final=args.final):
         print(f"UYARI: {warning}")
     tables = build_tables(runs)
     args.output_dir.mkdir(parents=True, exist_ok=True)

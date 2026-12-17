@@ -45,12 +45,14 @@ import argparse
 import csv
 import inspect
 import json
+import platform
 import re
 import subprocess
 import sys
 import time
 from datetime import datetime
 from functools import cache
+from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 from typing import Any
 
@@ -160,6 +162,26 @@ def _git_commit() -> dict:
         return {"commit": git("rev-parse", "HEAD"), "dirty": bool(git("status", "--porcelain", "--untracked-files=no"))}
     except (OSError, subprocess.CalledProcessError):
         return {"commit": None, "dirty": None}
+
+
+ENVIRONMENT_PACKAGES = ("torch", "transformers", "sentence-transformers", "faiss-cpu", "bitsandbytes", "accelerate",
+                        "numpy", "tokenizers")
+
+
+def _environment() -> dict:
+    """Sonucu etkileyebilecek ortam (#47): Python, kütüphane sürümleri, ekran kartı. Kurulu olmayan None."""
+    def installed(name):
+        try:
+            return version(name)
+        except PackageNotFoundError:
+            return None
+
+    gpu = None
+    torch = sys.modules.get("torch")  # yalnız zaten yüklüyse: sahte modelli testlerde torch yüklenmez
+    if torch is not None and torch.cuda.is_available():
+        gpu = torch.cuda.get_device_name(0)
+    return {"python": platform.python_version(), "platform": platform.platform(),
+            "packages": {name: installed(name) for name in ENVIRONMENT_PACKAGES}, "gpu": gpu}
 
 
 def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool = False, argv: list[str] | None = None) -> Path:
@@ -319,6 +341,7 @@ def run(cfg: dict, split: str, *, data_dir: Path, output_root: Path, final: bool
     info = {
         "effective": effective, "split": split, "final": final, "started_at": started.isoformat(timespec="seconds"),
         "finished_at": datetime.now().isoformat(timespec="seconds"), "argv": argv, **_git_commit(),
+        "environment": _environment(),
     }
     with open(out / "config.yaml", "w", encoding="utf-8") as f:
         yaml.safe_dump({**cfg, "run_info": info}, f, allow_unicode=True, sort_keys=False)
