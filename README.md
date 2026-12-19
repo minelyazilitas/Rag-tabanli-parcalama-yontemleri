@@ -20,6 +20,35 @@ python -m venv .venv
 pip install -e .
 ```
 
+## Deneyleri tekrar çalıştırma (#49)
+
+Aynı paket sürümleriyle kurmak için (Python 3.11):
+
+```
+pip install -r requirements.lock
+pip install -e . --no-deps
+```
+
+NVIDIA kartta yanıt üretimi yapılacaksa önce `pip install torch==2.14.1 --index-url https://download.pytorch.org/whl/cu126` çalıştırın.
+
+Bütün deneyleri sırayla çalıştırmak için:
+
+```
+python scripts/reproduce.py            # yanıt üretimi ve judge dahil, NVIDIA kart gerekir
+python scripts/reproduce.py --no-llm   # yalnız erişim, Mac'te de çalışır
+python scripts/reproduce.py --list     # adımlar
+python scripts/reproduce.py --only sweep
+```
+
+Sıra: veri kontrolü ve bölme, C1-C5 taraması, C6 eşik araması, doğrulama koşuları,
+ablasyonlar, istatistik, test kümesindeki nihai koşular ve grafikler. Sonuçlar
+`results/reproduce/` altına yazılır, depodaki dosyalar değişmez. Her adımdan sonra
+sonuçlar `docs/` altındaki tablolarla karşılaştırılır. Erişim sonuçları farklıysa betik
+durur. Yanıt ve judge puanları ekran kartına göre biraz değişebildiği için onlarda yalnız
+uyarı verir. Bütün kontroller `results/reproduce/checks.txt` dosyasına yazılır. Yarıda
+kalırsa aynı komut biten koşuları atlayıp devam eder. Tarama 240 koşu olduğu için en uzun
+adım odur.
+
 ## Deney koşucusu
 
 Kurulumdan sonra doğrulama kümesinde C1 çalıştırmak için:
