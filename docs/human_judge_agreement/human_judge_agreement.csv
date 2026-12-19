@@ -1,4 +1,0 @@
-﻿comparison,first,second,metric,n,missing_pairs,exact_agreement,weighted_kappa,mean_first,mean_second
-human_judge,form_normalized,judge,correctness,100,0,0.84,0.8231966053748232,1.45,1.44
-human_judge,form_normalized,judge,completeness,73,27,0.6164383561643836,0.6542625169147497,1.4383561643835616,1.1095890410958904
-human_judge,form_normalized,judge,faithfulness,73,27,0.5342465753424658,0.053002223869532905,1.36986301369863,1.8904109589041096
