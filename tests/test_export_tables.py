@@ -1,13 +1,16 @@
 import csv
+import runpy
+from pathlib import Path
 
-from scripts.export_tables import (
-    format_interval,
-    format_value,
-    latex_escape,
-    prepare_table,
-    write_csv,
-    write_latex,
-)
+ROOT = Path(__file__).resolve().parents[1]
+module = runpy.run_path(str(ROOT / "scripts" / "export_tables.py"))
+
+format_interval = module["format_interval"]
+format_value = module["format_value"]
+latex_escape = module["latex_escape"]
+prepare_table = module["prepare_table"]
+write_csv = module["write_csv"]
+write_latex = module["write_latex"]
 
 
 def test_format_value():
