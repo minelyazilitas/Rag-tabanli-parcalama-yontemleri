@@ -1,6 +1,14 @@
+import runpy
+from pathlib import Path
+
 import pytest
 
-from scripts.human_judge_agreement import agreement, parse_score
+ROOT = Path(__file__).resolve().parents[1]
+module = runpy.run_path(str(ROOT / "scripts" / "human_judge_agreement.py"))
+
+agreement = module["agreement"]
+parse_score = module["parse_score"]
+build_agreement = module["build_agreement"]
 
 
 def test_perfect_agreement():
@@ -46,8 +54,6 @@ def test_invalid_score():
 
 
 def test_matching_scores():
-    from scripts.human_judge_agreement import build_agreement
-
     forms = {
         "reviewer1": [{
             "review_id": "R001",
@@ -80,8 +86,6 @@ def test_matching_scores():
 
 
 def test_unknown_review_id():
-    from scripts.human_judge_agreement import build_agreement
-
     forms = {"reviewer1": [{"review_id": "R999"}]}
 
     with pytest.raises(ValueError):
@@ -89,8 +93,6 @@ def test_unknown_review_id():
 
 
 def test_multiple_reviewers():
-    from scripts.human_judge_agreement import build_agreement
-
     forms = {
         "reviewer1": [{
             "review_id": "R001",
