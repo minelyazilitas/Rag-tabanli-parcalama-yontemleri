@@ -119,3 +119,22 @@ def test_splits_in_repo_are_reproduced(monkeypatch):
     monkeypatch.chdir(SCRIPT.parent.parent)
     script["step_data"](None)
     assert script["checks"] == [("AYNI", "Bölme (data/splits.json)", 0)]
+
+
+@pytest.mark.parametrize("side", [0, 1])
+def test_compare_rows_detects_duplicate_keys(side):
+    row = {"qid": "q1", "answer": "aynı"}
+    tables = [[row], [row]]
+    tables[side].insert(0, dict(row, answer="farklı"))
+    differences = compare_rows(*tables, ("qid",), ["answer"])
+    assert any("yinelenen anahtar" in d for d in differences)
+
+
+@pytest.mark.parametrize("row", [{"qid": "q1"}, {"answer": "a"}, {"qid": "q1", "answer": None}])
+def test_compare_rows_detects_missing_fields_on_both_sides(row):
+    assert compare_rows([row], [row], ("qid",), ["answer"])
+
+
+def test_compare_rows_accepts_blank_score():
+    rows = [{"qid": "q1", "score": ""}]
+    assert not compare_rows(rows, rows, ("qid",), ["score"])

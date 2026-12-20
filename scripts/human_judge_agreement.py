@@ -1,4 +1,4 @@
-"""Insan ve judge puanlari arasindaki uyumu hesaplar (#94)."""
+"""Form ve judge puanları arasındaki uyumu hesaplar (#94)."""
 
 import argparse
 import csv
@@ -98,7 +98,10 @@ def agreement(pairs):
     }
 
 
-def build_agreement(forms, key_rows, judge_rows):
+def build_agreement(forms, key_rows, judge_rows, *, source="human"):
+    """Aynı kaynaktan gelen formları judge ile ve ortak kayıtlar üzerinden birbirleriyle karşılaştırır."""
+    if source not in ("human", "mixed"):
+        raise ValueError("Geçersiz form kaynağı")
     key_index = make_index(key_rows, ("review_id",))
     judge_index = make_index(judge_rows, ("method", "qid"))
     results = []
@@ -146,7 +149,7 @@ def build_agreement(forms, key_rows, judge_rows):
                 ))
 
             results.append({
-                "comparison": "human_judge",
+                "comparison": f"{source}_judge",
                 "first": name,
                 "second": "judge",
                 "metric": metric,
@@ -166,7 +169,7 @@ def build_agreement(forms, key_rows, judge_rows):
             ]
 
             results.append({
-                "comparison": "human_human",
+                "comparison": f"{source}_{source}",
                 "first": first,
                 "second": second,
                 "metric": metric,
@@ -179,6 +182,8 @@ def build_agreement(forms, key_rows, judge_rows):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--forms", nargs="+", type=Path, required=True)
+    parser.add_argument("--source", choices=("human", "mixed"), default="human",
+                        help="Tüm formların puan kaynağı. İnsan ve model kararları birleştirildiyse mixed seçin.")
     parser.add_argument("--key", type=Path, required=True)
     parser.add_argument("--judge", type=Path, required=True)
     parser.add_argument(
@@ -202,7 +207,7 @@ def main():
             ["method", "qid", "answer", *[f"judge_{m}" for m in METRICS]],
         )
 
-        rows = build_agreement(forms, keys, judges)
+        rows = build_agreement(forms, keys, judges, source=args.source)
 
         args.output.parent.mkdir(parents=True, exist_ok=True)
 

@@ -140,6 +140,7 @@ def decision_records(cfg: dict, data_dir: Path, policies: dict[str, dict]) -> li
 
 def tune(path: Path, *, data_dir: Path, output_root: Path, overrides: list[str], apply: bool = False,
          policy_output: Path = DEFAULT_POLICY, list_only: bool = False) -> Path | None:
+    """C6 adaylarını doğrulama kümesinde karşılaştırır ve istenirse seçilen politikayı uygular."""
     spec, cfg, references, plan = prepare(path, overrides)
     if apply and policy_output == DEFAULT_POLICY and (path.parent / spec["base"]).resolve() != PROJECT_ROOT / "configs/base.yaml":
         raise ValueError("Varsayılan politikayı uygulamak için ortak configs/base.yaml kullanılmalı")

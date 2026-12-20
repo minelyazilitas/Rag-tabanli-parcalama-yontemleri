@@ -20,6 +20,25 @@ python -m venv .venv
 pip install -e .
 ```
 
+## Teslim kontrolleri
+
+Sanal ortamı etkinleştirdikten sonra depo kökünde çalıştırın.
+
+```sh
+python -m pip install -e ".[dev]"
+ruff check .
+pytest -q
+python scripts/reproduce.py --no-llm --only data
+python scripts/reproduce.py --no-llm --only analysis
+```
+
+Son iki komut veri bölmelerini ve doğrulama istatistiklerini kayıtlı sonuçlarla
+karşılaştırır. Model yanıtlarını yeniden üretmez.
+
+- [Nihai deneyler](docs/final/README.md)
+- [CSV ve LaTeX tabloları](docs/exported_tables/README.md)
+- [Karma puanların judge ile karşılaştırılması](docs/human_judge_agreement/README.md)
+
 ## Deneyleri tekrar çalıştırma (#49)
 
 Aynı paket sürümleriyle kurmak için (Python 3.11):
@@ -150,13 +169,13 @@ kontrol: [docs/judge_review.md](docs/judge_review.md).
 - `src/trchunk/retrieval` : embedding ve FAISS
 - `src/trchunk/generation` : LLM ile cevap üretme
 - `src/trchunk/evaluation` : metrikler ve istatistik
-- `src/trchunk/experiments` : deneyleri çalıştıran kodlar
+- `src/trchunk/run.py`, `sweep.py`, `tune_c6.py` ve `scripts/reproduce.py` deneyleri çalıştırır.
 - `configs` : deney ayarları
 - `data/raw` : ham PDF/DOCX dosyaları (githuba yüklenmiyor)
 - `data/processed` : temizlenmiş metinler
 - `scripts`, `tests`, `figures`
 
-`core` klasörü başka hiçbir modülü import etmemeli. Parçalama yöntemleri de FAISS veya LLM kısmına bağlı olmamalı, hepsini `experiments` içinde birleştiriyoruz.
+`core` klasörü başka hiçbir modülü import etmemeli. Parçalama yöntemleri de FAISS veya LLM kısmına bağlı olmamalı, bileşenleri `src/trchunk/run.py` içinde birleştiriyoruz.
 
 ## Chunk boyutu ve overlap duyarlılık grafikleri (#95)
 
@@ -338,7 +357,7 @@ gövde hücreleri nedeniyle bir tabloyu birden çok bloğa ayırabilir. Dolayıs
 Kurulumdan sonra bir belgeyi elle kontrol etmek için:
 
 ```sh
-python scripts/inspect_structure.py data/processed/belge.txt
+python scripts/inspect_structure.py data/processed/WIKI-KIZKULESI.txt
 ```
 
 #74 için ragson1 pilotundaki 3 yönetmelik ve 6 araştırma makalesine ek olarak
@@ -413,11 +432,11 @@ embedding/LLM veya retrieval deneyi çalıştırmaz.
 Kurulumdan sonra depo kökünde belge kimliğini ve kanıt metnini verin.
 
 ```bash
-python scripts/find_span.py belge_01 "Kanıt burada."
+python scripts/find_span.py WIKI-KIZKULESI "Tür: Gözlem kulesi Yayın kulesi"
 ```
 
 Araç varsayılan olarak `data/documents.jsonl` dosyasını kullanır. Başka bir
-manifest için `--documents PATH` ekleyin. Tek eşleşmede `{"start": 2, "end": 17}`
+manifest için `--documents PATH` ekleyin. Tek eşleşmede `{"start": 57, "end": 88}`
 gibi bir JSON nesnesi, birden çok eşleşmede kaynak sırasına göre sıralanmış bir
 JSON listesi döner. Örtüşen eşleşmeler de listelenir.
 

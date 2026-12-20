@@ -128,6 +128,11 @@ def test_multiple_reviewers():
     results = build_agreement(forms, keys, judges)
 
     assert len(results) == 9
+    mixed = build_agreement(forms, keys, judges, source="mixed")
+    assert mixed == [
+        {**row, "comparison": row["comparison"].replace("human", "mixed")}
+        for row in results
+    ]
 
     human_results = {
         r["metric"]: r
