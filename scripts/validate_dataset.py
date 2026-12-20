@@ -11,6 +11,7 @@ FIELDS = ["qid", "doc_id", "question", "question_type", "answer", "evidence", "g
 
 
 def find_errors(documents_path, questions_path):
+    """Soru ve kanıt kayıtlarını belge metinleriyle karşılaştırıp hataları döndürür."""
     texts = {}
     for doc in load_documents(documents_path):
         texts[doc.doc_id] = doc.text

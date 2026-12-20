@@ -107,9 +107,25 @@ def same_value(ours, reference):
 
 
 def compare_rows(ours, reference, key, columns):
-    ours_by_key = {tuple(row[k] for k in key): row for row in ours}
-    reference_by_key = {tuple(row[k] for k in key): row for row in reference}
+    """Eksik sütun ve yinelenen anahtarları da karşılaştırma farkı olarak bildir."""
     differences = []
+
+    def index(rows, label):
+        result = {}
+        for number, row in enumerate(rows, start=2):
+            absent = [c for c in (*key, *columns) if row.get(c) is None]
+            if absent:
+                differences.append(f"{label} satır {number}, eksik alanlar {absent}")
+                continue
+            row_key = tuple(row[k] for k in key)
+            if row_key in result:
+                differences.append(f"{label} satır {number}, yinelenen anahtar {row_key}")
+                continue
+            result[row_key] = row
+        return result
+
+    ours_by_key = index(ours, "Koşu")
+    reference_by_key = index(reference, "Referans")
     missing = set(reference_by_key) ^ set(ours_by_key)
     if missing:
         differences.append(f"{len(missing)} satır yalnız bir tarafta var, ör. {sorted(missing)[0]}")

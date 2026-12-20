@@ -147,3 +147,21 @@ def test_build_summary_short():
         "1,143",
         "1,918",
     ]
+
+
+def test_final_ablation_exports_match_all_source_cells(tmp_path):
+    source = ROOT / "docs" / "final"
+    module["main"](["--input-dir", str(source), "--output-dir", str(tmp_path)])
+    lines = (source / "ablations.md").read_text(encoding="utf-8").splitlines()
+    expected = []
+    for line in lines:
+        if line.startswith(("| Tam C6 ", "| A")):
+            label, *metrics = [cell.strip() for cell in line.strip("|").split("|")]
+            expected.append([label, *[v.replace(".", ",") if v != "—" else "" for v in metrics]])
+    assert [row[0].split(" · ")[0] for row in expected] == ["Tam C6", "A1", "A2", "A3", "A4", "A5"]
+
+    with (tmp_path / "ablations.csv").open(encoding="utf-8-sig", newline="") as stream:
+        assert list(csv.reader(stream, delimiter=";"))[1:] == expected
+    tex = (tmp_path / "ablations.tex").read_text(encoding="utf-8")
+    data_lines = [line for line in tex.splitlines() if " & " in line][1:]
+    assert data_lines == [" & ".join(cell or "–" for cell in row) + r" \\" for row in expected]

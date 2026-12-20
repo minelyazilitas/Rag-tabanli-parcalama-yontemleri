@@ -34,6 +34,7 @@ def recall_and_coverage(gold, candidates):
 
 
 def replay(folder, reference, tokenizer_dir):
+    """C6 doğrulama koşusunun ilk beş parçasını kayıtlı sıralamadan yeniden değerlendirir."""
     summary = json.loads((folder / "summary.json").read_text(encoding="utf-8-sig"))
     settings = tuple(summary[key] for key in ("method", "split", "scope", "top_k", "context_budget"))
     if settings != ("C6", "validation", "corpus", 20, 2048):
