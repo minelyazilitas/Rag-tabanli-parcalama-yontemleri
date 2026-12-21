@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Türkçe RAG</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="bar">
+  <b class="name">Türkçe RAG</b>
+  <nav class="pages" aria-label="Sayfalar"><a href="#soru">Soru</a><a href="#sonuclar">Sonuçlar</a></nav>
+  <div class="tools" id="tools">
+    <label class="scope"><span>Nerede aransın</span><select id="scope"></select></label>
+    <div class="methods" id="methods" role="radiogroup" aria-label="Parçalama yöntemi"></div>
+    <p class="detail" id="detail"></p>
+  </div>
+  <p class="status" id="status" role="status"></p>
+</header>
+<main id="asking">
+  <section class="thread" aria-label="Soru ve yanıt">
+    <form id="ask">
+      <label for="question">Soru</label>
+      <textarea id="question" rows="2" maxlength="1000" placeholder="Belgelere bir şey sor"></textarea>
+      <div class="send"><span>Ctrl + Enter</span><button id="go">Sor</button></div>
+    </form>
+    <article id="result" hidden>
+      <h2 id="asked"><span></span></h2>
+      <div id="answer" aria-live="polite"></div>
+      <p class="meta" id="meta"></p>
+      <div id="cited"></div>
+      <details id="others"><summary></summary><div></div></details>
+      <section id="measure" hidden></section>
+      <section id="compare">
+        <button type="button" class="line" id="compareGo">Altı yöntemi bu soruda karşılaştır</button>
+        <div id="compareTable"></div>
+      </section>
+    </article>
+    <div id="examples"></div>
+    <details id="dataset">
+      <summary>Veri setinden soru seç</summary>
+      <label for="find">Soruda ya da belge adında ara</label>
+      <input id="find" type="search" autocomplete="off">
+      <p class="meta" id="found"></p>
+      <div id="list"></div>
+    </details>
+  </section>
+  <section class="reader" aria-label="Belge">
+    <div class="page" id="page" tabindex="0">
+      <nav id="docs" aria-label="Kaynak çıkan belgeler"></nav>
+      <h1 id="title">Belge</h1>
+      <p class="src" id="src"></p>
+      <p class="src" id="why" hidden></p>
+      <div id="body"></div>
+    </div>
+    <div class="mini" id="mini" aria-hidden="true"></div>
+  </section>
+</main>
+<main id="results" class="results" hidden></main>
+<noscript><p>Bu sayfa JavaScript ile çalışıyor.</p></noscript>
+<script src="/app.js"></script>
+<script src="/results.js"></script>
+</body>
+</html>

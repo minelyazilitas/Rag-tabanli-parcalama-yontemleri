@@ -160,6 +160,35 @@ verilen parçalarda yazıyor mu? Puanlar `per_question.csv` dosyasındaki `judge
 dosyasındadır. Üç ölçütte de 2 en iyi puandır. Bozuk JSON gelirse aynı soru tekrar sorulur. Ayrıntılar ve elle
 kontrol: [docs/judge_review.md](docs/judge_review.md).
 
+## Arayüz
+
+Sistemi elle denemek ve sunmak için yerel bir web arayüzü var. Soru sorulur,
+yanıtın dayandığı parçalar belgede renkli işaretlenir. Veri setindeki sorularda
+doğru yanıt, kanıtın yeri ve erişim metrikleri de gösterilir. Altı yöntem aynı
+soruda yan yana karşılaştırılabilir. Sonuçlar sayfası `docs/final` tablolarını
+ve C6'nın belge başına kararlarını gösterir.
+
+Mac / Linux:
+
+```
+python arayuz/sunucu.py
+```
+
+Windows:
+
+```
+.venv\Scripts\python.exe -X utf8 arayuz\sunucu.py
+```
+
+Sonra tarayıcıda `http://127.0.0.1:8790` açılır. Yalnız bu bilgisayardan
+erişilir. Ayarlar deneylerle aynıdır; tek fark, arayüz bölüm ayırmadan 60
+belgenin hepsinde arar. Bu yüzden tek sorudaki metrikler `docs/final`
+tablolarıyla birebir tutmayabilir. Yanıt modeli (Qwen3-4B, 4-bit) için NVIDIA
+ekran kartı gerekir; 8 GB'ta denendi. İlk açılışta indeksler `indexes/arayuz`
+altına kurulur, yeni embedding'ler `cache/arayuz.sqlite`'a yazılır; deney
+önbelleği yalnız okunur. Hakem puanları canlı hesaplanmaz, nihai koşunun
+kayıtlı puanlarıdır.
+
 ## Klasörler
 
 - `src/trchunk/core` : Document ve Chunk sınıfları
